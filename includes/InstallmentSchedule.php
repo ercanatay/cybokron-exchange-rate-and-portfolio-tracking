@@ -8,8 +8,9 @@
  * the buy date and the card's statement day, and an installment counts as paid once
  * its due date has passed (the card is assumed to be paid in full on time).
  *
- *   statement i  = the (i)th statement on/after the buy date; a purchase made on the
- *                  statement day itself lands on that day's statement
+ *   statement i  = the (i)th statement after the buy date; a purchase made on the
+ *                  statement day itself is posted to the next statement, as the
+ *                  cards in use (Enpara, Kuveyt Türk) bill it
  *   due date i   = statement i + due_days, moved to the next business day when it
  *                  falls on a weekend or a fixed-date national holiday
  *
@@ -47,9 +48,9 @@ class InstallmentSchedule
         $totalCents = (int) round($total * 100);
         $baseCents = intdiv($totalCents, $count);
 
-        // First statement on/after the buy date.
+        // First statement strictly after the buy date.
         $statement = self::statementInMonth($buy, $statementDay);
-        if ($statement < $buy->setTime(0, 0)) {
+        if ($statement <= $buy->setTime(0, 0)) {
             $statement = self::statementInMonth($buy->modify('first day of next month'), $statementDay);
         }
 
