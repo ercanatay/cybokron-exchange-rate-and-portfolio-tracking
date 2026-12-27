@@ -96,6 +96,30 @@ class InstallmentSchedule
     }
 
     /**
+     * Unpaid installments of every schedule, summed per calendar month of the due
+     * date and sorted by month. The first entry is the next month with a payment.
+     *
+     * @param array<int, ?array> $schedules build() results; null (cash lots) is skipped
+     * @return array<string, float> 'Y-m' => amount
+     */
+    public static function monthlyDue(array $schedules): array
+    {
+        $cents = [];
+        foreach ($schedules as $schedule) {
+            foreach ($schedule['installments'] ?? [] as $row) {
+                if ($row['paid']) {
+                    continue;
+                }
+                $month = substr($row['due_date'], 0, 7);
+                $cents[$month] = ($cents[$month] ?? 0) + (int) round($row['amount'] * 100);
+            }
+        }
+        ksort($cents);
+
+        return array_map(static fn(int $c): float => $c / 100.0, $cents);
+    }
+
+    /**
      * The statement date in $month's month, clamped to its last day.
      */
     private static function statementInMonth(DateTimeImmutable $month, int $statementDay): DateTimeImmutable

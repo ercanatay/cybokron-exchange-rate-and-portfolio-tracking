@@ -142,6 +142,8 @@ return [
     'portfolio.installment.footnote' => 'Son ödeme tarihi geçen taksit ödendi sayılır. Hafta sonu ve resmi tatillere denk gelen son ödeme tarihi sonraki iş gününe kayar (dini bayramlar hariç).',
     'portfolio.summary.installment_remaining' => 'Kalan Taksit Borcu',
     'portfolio.summary.installment_note' => '{{count}} alım taksitte · Borç düşülünce alış değeri: {{net}}',
+    'portfolio.summary.installment_monthly_note' => 'Aylık ödemeniz gereken ({{month}}): {{amount}}',
+    'portfolio.installment.monthly_due' => 'Aylık Ödemeniz Gereken Taksit Borcu',
 
     'portfolio.table.title' => 'Portföy ({{count}} kalem)',
     'portfolio.table.caption' => 'Portföy varlıkları ve performansı',

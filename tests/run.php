@@ -339,4 +339,14 @@ assertSameStrict($s['installments'][0]['statement_date'], '2027-02-28', 'Şubatt
 $s = InstallmentSchedule::build('2026-10-01', 100.0, 1, 19, 10, $day('2026-10-01'));
 assertSameStrict($s['installments'][0]['due_date'], '2026-10-30', '29 Ekim tatili sonraki iş gününe kayar');
 
+// Aylık toplam: ödenmemiş taksitler son ödeme ayına göre toplanır, peşin kalem (null) atlanır
+$today = $day('2026-12-27');
+$monthly = InstallmentSchedule::monthlyDue([
+    InstallmentSchedule::build('2026-12-22', 59551.08, 3, 30, 10, $today),
+    null,
+    InstallmentSchedule::build('2026-10-30', 61776.47, 3, 30, 10, $today),
+]);
+assertSameStrict($monthly, ['2027-01' => 40442.51, '2027-02' => 40442.53, '2027-03' => 19850.36], 'Aylık taksit borcu');
+assertSameStrict(InstallmentSchedule::monthlyDue([null]), [], 'Taksitli alım yoksa aylık borç boş');
+
 fwrite(STDOUT, "All tests passed.\n");
