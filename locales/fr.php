@@ -113,6 +113,8 @@ return [
     'portfolio.installment.footnote' => 'Un versement dont la date d\'échéance est dépassée est considéré comme payé. Si la date d\'échéance tombe un week-end ou un jour férié, elle est reportée au jour ouvrable suivant (fêtes religieuses exclues).',
     'portfolio.summary.installment_remaining' => 'Dette de versements restante',
     'portfolio.summary.installment_note' => '{{count}} achats en versements · Valeur (cours acheteur) après déduction de la dette : {{net}}',
+    'portfolio.summary.installment_monthly_note' => 'Versement mensuel à payer ({{month}}) : {{amount}}',
+    'portfolio.installment.monthly_due' => 'Versement mensuel à payer',
 
     'portfolio.table.title' => 'Portefeuille ({{count}} éléments)',
     'portfolio.table.caption' => 'Positions du portefeuille et performance',

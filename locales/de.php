@@ -113,6 +113,8 @@ return [
     'portfolio.installment.footnote' => 'Eine Rate, deren Fälligkeitsdatum verstrichen ist, gilt als bezahlt. Fällt das Fälligkeitsdatum auf ein Wochenende oder einen gesetzlichen Feiertag, verschiebt es sich auf den nächsten Werktag (religiöse Feiertage ausgenommen).',
     'portfolio.summary.installment_remaining' => 'Verbleibende Ratenschuld',
     'portfolio.summary.installment_note' => '{{count}} Käufe in Raten · Wert (Geldkurs) nach Abzug der Schuld: {{net}}',
+    'portfolio.summary.installment_monthly_note' => 'Monatlich fällig ({{month}}): {{amount}}',
+    'portfolio.installment.monthly_due' => 'Monatlich fällige Ratenzahlung',
 
     'portfolio.table.title' => 'Portfolio ({{count}} Einträge)',
     'portfolio.table.caption' => 'Portfolio-Bestände und Leistung',

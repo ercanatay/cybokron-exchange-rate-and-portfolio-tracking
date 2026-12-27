@@ -165,6 +165,7 @@ class Portfolio
             'inflation_tuik_last' => $tuikSeries !== [] ? array_key_last($tuikSeries) : null,
             'installment_remaining' => round($installmentRemaining, 2),
             'installment_active_count' => $installmentActiveCount,
+            'installment_monthly_due' => InstallmentSchedule::monthlyDue(array_column($items, 'installments')),
             'item_count' => count($items),
         ];
     }

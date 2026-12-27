@@ -142,6 +142,8 @@ return [
     'portfolio.installment.footnote' => 'An installment whose due date has passed is considered paid. If a due date falls on a weekend or public holiday, it moves to the next business day (religious holidays excepted).',
     'portfolio.summary.installment_remaining' => 'Remaining Installment Debt',
     'portfolio.summary.installment_note' => '{{count}} purchases in installments · Value (Bid) after debt: {{net}}',
+    'portfolio.summary.installment_monthly_note' => 'Monthly payment due ({{month}}): {{amount}}',
+    'portfolio.installment.monthly_due' => 'Monthly Installment Payment Due',
 
     'portfolio.table.title' => 'Portfolio ({{count}} items)',
     'portfolio.table.caption' => 'Portfolio holdings and performance',

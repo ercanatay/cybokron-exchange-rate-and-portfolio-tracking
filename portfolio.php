@@ -865,6 +865,13 @@ $annualizedReturn = ($oldestDate && $analyticsCost > 0)
                         'count' => (string) (int) $summary['installment_active_count'],
                         'net' => formatTRY((float) ($summary['total_value_buy'] ?? $summary['total_value']) - (float) $summary['installment_remaining']),
                     ]) ?></small>
+                    <?php $monthlyDue = $summary['installment_monthly_due'] ?? []; ?>
+                    <?php if ($monthlyDue !== []): ?>
+                        <small class="card-subnote"><?= t('portfolio.summary.installment_monthly_note', [
+                            'month' => date('m.Y', strtotime(array_key_first($monthlyDue) . '-01')),
+                            'amount' => formatTRY((float) reset($monthlyDue)),
+                        ]) ?></small>
+                    <?php endif; ?>
                 </div>
             <?php endif; ?>
         </section>
@@ -912,6 +919,21 @@ $annualizedReturn = ($oldestDate && $analyticsCost > 0)
                                 <th scope="row" colspan="4"><?= t('portfolio.summary.installment_remaining') ?></th>
                                 <td class="text-right mono"><strong><?= formatTRY((float) $summary['installment_remaining']) ?></strong></td>
                             </tr>
+                            <?php $monthlyDue = $summary['installment_monthly_due'] ?? []; ?>
+                            <?php if ($monthlyDue !== []): ?>
+                                <tr>
+                                    <th scope="row" colspan="3"><?= t('portfolio.installment.monthly_due') ?></th>
+                                    <td>
+                                        <?php foreach ($monthlyDue as $month => $due): ?>
+                                            <small class="cell-subline"><?= date('m.Y', strtotime($month . '-01')) ?> · <?= formatTRY((float) $due) ?></small>
+                                        <?php endforeach; ?>
+                                    </td>
+                                    <td class="text-right mono">
+                                        <strong><?= formatTRY((float) reset($monthlyDue)) ?></strong>
+                                        <small class="cell-subline"><?= date('m.Y', strtotime(array_key_first($monthlyDue) . '-01')) ?></small>
+                                    </td>
+                                </tr>
+                            <?php endif; ?>
                         </tfoot>
                     </table>
                 </div>

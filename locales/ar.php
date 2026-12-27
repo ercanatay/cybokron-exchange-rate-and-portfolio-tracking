@@ -113,6 +113,8 @@ return [
     'portfolio.installment.footnote' => 'يُعتبر القسط الذي تجاوز موعد سداده مدفوعاً. ويُرحَّل موعد السداد الذي يصادف عطلة نهاية الأسبوع أو عطلة رسمية إلى يوم العمل التالي (باستثناء الأعياد الدينية).',
     'portfolio.summary.installment_remaining' => 'إجمالي الدين المتبقي من الأقساط',
     'portfolio.summary.installment_note' => '{{count}} عملية شراء بالتقسيط · القيمة بسعر العرض (Bid) بعد خصم الدين: {{net}}',
+    'portfolio.summary.installment_monthly_note' => 'المبلغ الشهري المستحق ({{month}}): {{amount}}',
+    'portfolio.installment.monthly_due' => 'قسط الدين الشهري المستحق',
 
     'portfolio.table.title' => 'المحفظة ({{count}} عنصر)',
     'portfolio.table.caption' => 'ممتلكات المحفظة والأداء',
