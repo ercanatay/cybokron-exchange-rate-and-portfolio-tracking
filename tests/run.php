@@ -147,7 +147,7 @@ assertTrueStrict(abs($held('2026-03-21') - (184 / 365.25)) < 0.000001, 'yearsHel
 $mult = 1.5313; // %53,13 yıllık enflasyon
 
 assertTrueStrict(
-    abs(324348.11 * $factor($held('2026-09-21'), $mult) - 324348.11) < 0.000001,
+    abs(50000.00 * $factor($held('2026-09-21'), $mult) - 50000.00) < 0.000001,
     'Bugün alınan kalem enflasyon hedefine yalnızca maliyeti kadar katkı vermeli'
 );
 assertTrueStrict(
@@ -310,27 +310,27 @@ assertSameStrict(MarketplaceGoldScraper::extractProductPrice($ld('{"@type":"Prod
 require_once __DIR__ . '/../includes/InstallmentSchedule.php';
 $day = static fn(string $d): DateTimeImmutable => new DateTimeImmutable($d);
 
-// 12.11.2026 alım, kesim 30, son ödeme +10: 30 Kas → 10 Ara, 30 Ara → 9 Oca (Cmt) → 11 Oca, 30 Oca → 9 Şub
-$s = InstallmentSchedule::build('2026-11-12', 63097.59, 3, 30, 10, $day('2026-11-12'));
+// 05.11.2026 alım, kesim 30, son ödeme +10: 30 Kas → 10 Ara, 30 Ara → 9 Oca (Cmt) → 11 Oca, 30 Oca → 9 Şub
+$s = InstallmentSchedule::build('2026-11-05', 30000.00, 3, 30, 10, $day('2026-11-05'));
 assertSameStrict(array_column($s['installments'], 'statement_date'), ['2026-11-30', '2026-12-30', '2027-01-30'], 'Taksit ekstre tarihleri');
 assertSameStrict(array_column($s['installments'], 'due_date'), ['2026-12-10', '2027-01-11', '2027-02-09'], 'Son ödeme hafta sonundan pazartesiye kayar');
-assertSameStrict(array_column($s['installments'], 'amount'), [21032.53, 21032.53, 21032.53], 'Eşit taksit tutarı');
-assertSameStrict([$s['paid_count'], $s['remaining'], $s['next_due_date'], $s['active']], [0, 63097.59, '2026-12-10', true], 'Hiç ödenmemiş taksit');
+assertSameStrict(array_column($s['installments'], 'amount'), [10000.0, 10000.0, 10000.0], 'Eşit taksit tutarı');
+assertSameStrict([$s['paid_count'], $s['remaining'], $s['next_due_date'], $s['active']], [0, 30000.0, '2026-12-10', true], 'Hiç ödenmemiş taksit');
 
 // Kesim günü (30.10) yapılan alım o günün değil bir sonraki ekstrenin (30.11) borcudur
-$s = InstallmentSchedule::build('2026-10-30', 61776.47, 3, 30, 10, $day('2026-12-07'));
+$s = InstallmentSchedule::build('2026-10-30', 24000.02, 3, 30, 10, $day('2026-12-07'));
 assertSameStrict(array_column($s['installments'], 'statement_date'), ['2026-11-30', '2026-12-30', '2027-01-30'], 'Kesim günü alımı sonraki ekstreye girer');
 assertSameStrict(array_column($s['installments'], 'due_date'), ['2026-12-10', '2027-01-11', '2027-02-09'], 'Kesim günü alımının son ödemeleri');
-assertSameStrict(array_column($s['installments'], 'amount'), [20592.15, 20592.15, 20592.17], 'Kuruş farkı son taksite eklenir');
-assertSameStrict([$s['paid_count'], $s['remaining'], $s['next_due_date']], [0, 61776.47, '2026-12-10'], 'İlk son ödeme gelmeden hiçbir taksit ödenmiş sayılmaz');
+assertSameStrict(array_column($s['installments'], 'amount'), [8000.0, 8000.0, 8000.02], 'Kuruş farkı son taksite eklenir');
+assertSameStrict([$s['paid_count'], $s['remaining'], $s['next_due_date']], [0, 24000.02, '2026-12-10'], 'İlk son ödeme gelmeden hiçbir taksit ödenmiş sayılmaz');
 
 // Son ödeme tarihi geçen taksit ödendi sayılır; son ödeme gününün kendisinde hâlâ açıktır
-$s = InstallmentSchedule::build('2026-10-30', 61776.47, 3, 30, 10, $day('2026-12-11'));
-assertSameStrict([$s['paid_count'], $s['paid_total'], $s['remaining']], [1, 20592.15, 41184.32], 'Son ödeme tarihi geçen taksit ödendi sayılır');
+$s = InstallmentSchedule::build('2026-10-30', 24000.02, 3, 30, 10, $day('2026-12-11'));
+assertSameStrict([$s['paid_count'], $s['paid_total'], $s['remaining']], [1, 8000.0, 16000.02], 'Son ödeme tarihi geçen taksit ödendi sayılır');
 assertSameStrict($s['next_due_date'], '2027-01-11', 'Sıradaki son ödeme');
-$s = InstallmentSchedule::build('2026-10-30', 61776.47, 3, 30, 10, $day('2026-12-10'));
+$s = InstallmentSchedule::build('2026-10-30', 24000.02, 3, 30, 10, $day('2026-12-10'));
 assertSameStrict($s['paid_count'], 0, 'Son ödeme günü taksit hâlâ açık');
-$s = InstallmentSchedule::build('2026-10-30', 61776.47, 3, 30, 10, $day('2027-02-10'));
+$s = InstallmentSchedule::build('2026-10-30', 24000.02, 3, 30, 10, $day('2027-02-10'));
 assertSameStrict([$s['paid_count'], $s['remaining'], $s['next_due_date'], $s['active']], [3, 0.0, null, false], 'Tüm taksitler ödendi');
 
 // Kesim günü kısa ayda son güne çekilir; resmi tatil (29 Ekim) sonraki iş gününe kayar
@@ -342,11 +342,11 @@ assertSameStrict($s['installments'][0]['due_date'], '2026-10-30', '29 Ekim tatil
 // Aylık toplam: ödenmemiş taksitler son ödeme ayına göre toplanır, peşin kalem (null) atlanır
 $today = $day('2026-12-27');
 $monthly = InstallmentSchedule::monthlyDue([
-    InstallmentSchedule::build('2026-12-22', 59551.08, 3, 30, 10, $today),
+    InstallmentSchedule::build('2026-12-15', 15000.00, 3, 30, 10, $today),
     null,
-    InstallmentSchedule::build('2026-10-30', 61776.47, 3, 30, 10, $today),
+    InstallmentSchedule::build('2026-10-30', 24000.02, 3, 30, 10, $today),
 ]);
-assertSameStrict($monthly, ['2027-01' => 40442.51, '2027-02' => 40442.53, '2027-03' => 19850.36], 'Aylık taksit borcu');
+assertSameStrict($monthly, ['2027-01' => 13000.0, '2027-02' => 13000.02, '2027-03' => 5000.0], 'Aylık taksit borcu');
 assertSameStrict(InstallmentSchedule::monthlyDue([null]), [], 'Taksitli alım yoksa aylık borç boş');
 
 fwrite(STDOUT, "All tests passed.\n");
