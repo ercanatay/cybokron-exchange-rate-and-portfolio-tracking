@@ -6,6 +6,13 @@
 
 class Portfolio
 {
+    // Taksit varsayılanları: Enpara kredi kartı, ekstre ayın 30'unda kesilir, son ödeme
+    // kesimden 10 gün sonra (sözleşme gün sayısı vermiyor; bankaların yaygın uygulaması).
+    public const INSTALLMENT_DEFAULT_CARD = 'Enpara';
+    public const INSTALLMENT_DEFAULT_STATEMENT_DAY = 30;
+    public const INSTALLMENT_DEFAULT_DUE_DAYS = 10;
+    private const INSTALLMENT_MAX_COUNT = 36;
+
     /**
      * Get all portfolio entries with current rates and P/L.
      * When Auth is active and user is not admin, filters by user_id.
@@ -30,6 +37,10 @@ class Portfolio
                 p.buy_rate,
                 p.buy_date,
                 p.notes,
+                p.installment_count,
+                p.installment_card,
+                p.installment_statement_day,
+                p.installment_due_days,
                 p.group_id,
                 c.code AS currency_code,
                 c.name_tr AS currency_name_tr,
@@ -105,6 +116,16 @@ class Portfolio
             $tuikSeries,
             InflationProvider::getMultiplier()
         );
+        $items = self::withInstallments($items);
+        $installmentRemaining = 0.0;
+        $installmentActiveCount = 0;
+        foreach ($items as $item) {
+            if (($item['installments']['active'] ?? false) === true) {
+                $installmentRemaining += $item['installments']['remaining'];
+                $installmentActiveCount++;
+            }
+        }
+
         $inflationTarget = 0.0;
         $tuikTarget = $tuikSeries !== [] ? 0.0 : null;
         foreach ($items as $item) {
@@ -142,7 +163,87 @@ class Portfolio
             'inflation_gap_tuik' => $tuikGap !== null ? round($tuikGap, 2) : null,
             'inflation_gap_percent_tuik' => $tuikGapPercent !== null ? round($tuikGapPercent, 2) : null,
             'inflation_tuik_last' => $tuikSeries !== [] ? array_key_last($tuikSeries) : null,
+            'installment_remaining' => round($installmentRemaining, 2),
+            'installment_active_count' => $installmentActiveCount,
+            'installment_monthly_due' => InstallmentSchedule::monthlyDue(array_column($items, 'installments')),
             'item_count' => count($items),
+        ];
+    }
+
+    /**
+     * Attach the card installment schedule (InstallmentSchedule) to each lot bought
+     * in installments; peşin lots get installments = null. The total is the lot's
+     * cost, since the purchases are "peşin fiyatına taksit".
+     *
+     * @param array<int, array<string, mixed>> $items
+     * @return array<int, array<string, mixed>>
+     */
+    private static function withInstallments(array $items): array
+    {
+        foreach ($items as &$item) {
+            $count = (int) ($item['installment_count'] ?? 0);
+            $item['installments'] = $count >= 2
+                ? InstallmentSchedule::build(
+                    (string) $item['buy_date'],
+                    (float) $item['cost_try'],
+                    $count,
+                    (int) ($item['installment_statement_day'] ?? self::INSTALLMENT_DEFAULT_STATEMENT_DAY),
+                    (int) ($item['installment_due_days'] ?? self::INSTALLMENT_DEFAULT_DUE_DAYS)
+                )
+                : null;
+        }
+        unset($item);
+
+        return $items;
+    }
+
+    /**
+     * Validate installment fields. A count of '', 0 or 1 means peşin and clears
+     * every installment column; otherwise card, statement day and due days fall
+     * back to the Enpara defaults.
+     *
+     * @return array{installment_count: ?int, installment_card: ?string, installment_statement_day: ?int, installment_due_days: ?int}
+     */
+    private static function normalizeInstallment(array $data): array
+    {
+        $rawCount = trim((string) ($data['installment_count'] ?? ''));
+        if ($rawCount === '' || $rawCount === '0' || $rawCount === '1') {
+            return [
+                'installment_count' => null,
+                'installment_card' => null,
+                'installment_statement_day' => null,
+                'installment_due_days' => null,
+            ];
+        }
+
+        $int = static function (string $field, $value, int $min, int $max): int {
+            $text = trim((string) $value);
+            if (!preg_match('/^\d{1,3}$/', $text) || (int) $text < $min || (int) $text > $max) {
+                throw new InvalidArgumentException("{$field} must be between {$min} and {$max}");
+            }
+            return (int) $text;
+        };
+
+        $card = trim((string) ($data['installment_card'] ?? ''));
+        if (mb_strlen($card, 'UTF-8') > 50) {
+            throw new InvalidArgumentException('installment_card exceeds maximum length of 50 characters');
+        }
+
+        return [
+            'installment_count' => $int('installment_count', $rawCount, 2, self::INSTALLMENT_MAX_COUNT),
+            'installment_card' => $card !== '' ? $card : self::INSTALLMENT_DEFAULT_CARD,
+            'installment_statement_day' => $int(
+                'installment_statement_day',
+                ($data['installment_statement_day'] ?? '') !== '' ? $data['installment_statement_day'] : self::INSTALLMENT_DEFAULT_STATEMENT_DAY,
+                1,
+                31
+            ),
+            'installment_due_days' => $int(
+                'installment_due_days',
+                ($data['installment_due_days'] ?? '') !== '' ? $data['installment_due_days'] : self::INSTALLMENT_DEFAULT_DUE_DAYS,
+                1,
+                31
+            ),
         ];
     }
 
@@ -272,6 +373,7 @@ class Portfolio
             throw new InvalidArgumentException('notes exceeds maximum length of 500 characters');
         }
         $notes = $notes !== '' ? $notes : null;
+        $installment = self::normalizeInstallment($data);
 
         $currency = Database::queryOne(
             'SELECT id FROM currencies WHERE code = ? AND is_active = 1',
@@ -298,6 +400,7 @@ class Portfolio
             }
 
             $bankId = (int) $bank['id'];
+            self::assertBankPublishesCurrency($bankId, (int) $currency['id'], $bankSlug);
         }
 
         $userId = null;
@@ -334,7 +437,27 @@ class Portfolio
             'buy_rate' => $buyRate,
             'buy_date' => $buyDate,
             'notes' => $notes,
-        ]);
+        ] + $installment);
+    }
+
+    /**
+     * Reject a bank that has never published a rate for the currency.
+     *
+     * Portfolio values come from rates joined on (currency_id, bank_id); with no
+     * matching row the value silently falls back to the buy rate and never moves,
+     * e.g. an XAU entry tied to "Harem Fiziki Altın", which only publishes
+     * GRAMALTIN and BILEZIK22.
+     */
+    private static function assertBankPublishesCurrency(int $bankId, int $currencyId, string $bankSlug): void
+    {
+        $rate = Database::queryOne(
+            'SELECT 1 FROM rates WHERE bank_id = ? AND currency_id = ? LIMIT 1',
+            [$bankId, $currencyId]
+        );
+
+        if (!$rate) {
+            throw new InvalidArgumentException("bank_currency_mismatch: {$bankSlug} has no rate for this currency");
+        }
     }
 
     /**
@@ -344,6 +467,18 @@ class Portfolio
     {
         if ($id <= 0) {
             throw new InvalidArgumentException('Invalid portfolio id');
+        }
+
+        // Ownership scope, applied to every read of the row: a bank/currency check
+        // on someone else's row must not answer differently from a missing row.
+        $where = 'id = ?';
+        $params = [$id];
+        if (class_exists('Auth') && Auth::check() && !Auth::isAdmin()) {
+            $userId = Auth::id();
+            if ($userId !== null) {
+                $where .= ' AND user_id = ?';
+                $params[] = $userId;
+            }
         }
 
         $update = [];
@@ -368,6 +503,10 @@ class Portfolio
             $update['notes'] = $notes !== '' ? $notes : null;
         }
 
+        if (array_key_exists('installment_count', $data)) {
+            $update += self::normalizeInstallment($data);
+        }
+
         if (isset($data['bank_slug'])) {
             $slug = trim((string) $data['bank_slug']);
             if ($slug !== '') {
@@ -378,6 +517,11 @@ class Portfolio
                 if (!$bank) {
                     throw new InvalidArgumentException('Invalid bank_slug');
                 }
+                $row = Database::queryOne("SELECT currency_id FROM portfolio WHERE {$where}", $params);
+                if (!$row) {
+                    return false;
+                }
+                self::assertBankPublishesCurrency((int) $bank['id'], (int) $row['currency_id'], $slug);
                 $update['bank_id'] = (int) $bank['id'];
             } else {
                 $update['bank_id'] = null;
@@ -409,16 +553,6 @@ class Portfolio
 
         if (empty($update)) {
             return false;
-        }
-
-        $where = 'id = ?';
-        $params = [$id];
-        if (class_exists('Auth') && Auth::check() && !Auth::isAdmin()) {
-            $userId = Auth::id();
-            if ($userId !== null) {
-                $where .= ' AND user_id = ?';
-                $params[] = $userId;
-            }
         }
 
         // Verify the row exists and is accessible before updating

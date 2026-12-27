@@ -155,6 +155,10 @@ CREATE TABLE IF NOT EXISTS `portfolio` (
     `buy_rate` decimal(18,6) NOT NULL COMMENT 'Rate at which the currency was purchased',
     `buy_date` date NOT NULL,
     `notes` varchar(500) DEFAULT NULL,
+    `installment_count` tinyint unsigned DEFAULT NULL COMMENT 'Number of equal card installments; NULL = paid in cash',
+    `installment_card` varchar(50) DEFAULT NULL COMMENT 'Card the installments are charged to, e.g. Enpara',
+    `installment_statement_day` tinyint unsigned DEFAULT NULL COMMENT 'Card statement (hesap kesim) day of month, clamped to month end',
+    `installment_due_days` tinyint unsigned DEFAULT NULL COMMENT 'Days from statement to payment due date (son ödeme)',
     `deleted_at` datetime DEFAULT NULL,
     `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
     `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -419,7 +423,7 @@ SET FOREIGN_KEY_CHECKS = 1;
 
 -- Banks (Dünya Katılım, TCMB, İş Bankası active; all others inactive by default)
 INSERT IGNORE INTO `banks` (`name`, `slug`, `url`, `scraper_class`, `is_active`) VALUES
-('Dünya Katılım', 'dunya-katilim', 'https://dunyakatilim.com.tr/gunluk-kurlar', 'DunyaKatilim', 1),
+('Dünya Katılım', 'dunya-katilim', 'https://dunyakatilim.com.tr/RemoteWidget/currencies-subpage?pageId=2921&parentPageId=2921', 'DunyaKatilim', 1),
 ('TCMB', 'tcmb', 'https://www.tcmb.gov.tr/kurlar/today.xml', 'TCMB', 1),
 ('İş Bankası', 'is-bankasi', 'https://kur.doviz.com/isbankasi', 'DovizComScraper', 1),
 ('Akbank', 'akbank', 'https://kur.doviz.com/akbank', 'DovizComScraper', 0),
