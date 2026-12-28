@@ -147,7 +147,9 @@
 
     document.addEventListener('change', function (e) {
         if (e.target instanceof HTMLSelectElement && e.target.hasAttribute('data-goto')) {
-            window.location.href = e.target.value;
+            var to = new URL(e.target.value, window.location.href);
+            // Same site only, so a value can never run as a javascript: address.
+            if (to.origin === window.location.origin) window.location.assign(to.pathname + to.search + to.hash);
         }
     });
 
