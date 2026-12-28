@@ -424,6 +424,10 @@ function ui_page_start(array $o): void
 <?= renderSeoMeta(['title' => $title, 'description' => $o['description'] ?? $o['title'], 'page' => $o['page']]) ?>
     <script nonce="<?= getCspNonce() ?>">(function(d){var t,l;try{t=localStorage.getItem('cybokron_theme');l=localStorage.getItem('cybokron_layout')}catch(e){}if(t!=='light'&&t!=='dark'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}if(l!=='fullwidth'&&l!=='normal'){l=d.getAttribute('data-layout-default')||'normal'}d.setAttribute('data-theme',t);d.setAttribute('data-layout',l)})(document.documentElement);</script>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1746a2">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="preload" href="assets/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?= assetUrl('assets/css/invest.css') ?>">
 <?php foreach ($o['css'] ?? [] as $css): ?>
