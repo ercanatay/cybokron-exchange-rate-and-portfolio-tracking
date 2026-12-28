@@ -656,7 +656,7 @@ echo ui_flash($message, $messageType);
                     <a href="admin.php?section=<?= $key ?>"<?= $key === $section ? ' aria-current="page"' : '' ?>><?= ui_icon($icon) . $label ?></a>
 <?php endforeach; ?>
                 </nav>
-                <div class="m-only"><?= ui_select(t('admin.nav.section'), array_combine(array_map(static fn(string $k): string => 'admin.php?section=' . $k, array_keys($adminSections)), array_column($adminSections, 0)), 'admin.php?section=' . $section, ['data-goto' => true]) ?></div>
+                <form class="m-only" method="get" action="admin.php"><?= ui_select(t('admin.nav.section'), array_combine(array_keys($adminSections), array_column($adminSections, 0)), $section, ['name' => 'section', 'data-goto' => true]) ?></form>
             </div>
             <div class="stack" style="gap:20px"><?= $viewHtml ?></div>
         </div>

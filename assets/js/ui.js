@@ -5,7 +5,7 @@
  *   data-autoopen       on a dialog: open it when the page loads
  *   data-menu="id"      show or hide #id (language menu, phone menu, tag menu)
  *   data-confirm="…"    on a form or a button: ask in the shared dialog first
- *   data-goto           on a select: go to the chosen option's value
+ *   data-goto           on a select in a GET form: open the chosen page
  *
  * Globals: uiDialog(id), uiClose(id), uiConfirm(text, onOk), uiToast(text, 'gain'|'loss'|'info'), uiData(id)
  */
@@ -146,10 +146,8 @@
     });
 
     document.addEventListener('change', function (e) {
-        if (e.target instanceof HTMLSelectElement && e.target.hasAttribute('data-goto')) {
-            var to = new URL(e.target.value, window.location.href);
-            // Same site only, so a value can never run as a javascript: address.
-            if (to.origin === window.location.origin) window.location.assign(to.pathname + to.search + to.hash);
+        if (e.target instanceof HTMLSelectElement && e.target.hasAttribute('data-goto') && e.target.form) {
+            e.target.form.submit();
         }
     });
 
