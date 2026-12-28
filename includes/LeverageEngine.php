@@ -130,6 +130,9 @@ class LeverageEngine
 
         if ($buyThresholdWeak !== null && $changePercent <= $buyThresholdWeak && $changePercent > $buyThreshold) {
             self::updateLastChecked($ruleId);
+            if (self::isWeakSignalCoolingDown($ruleId, 'weak_buy_signal')) {
+                return null;
+            }
             self::handleWeakSignal($rule, 'buy', $changePercent, $currentPrice, 'weak_buy_signal');
             return [
                 'direction' => 'buy',
@@ -141,6 +144,9 @@ class LeverageEngine
 
         if ($sellThresholdWeak !== null && $changePercent >= $sellThresholdWeak && $changePercent < $sellThreshold) {
             self::updateLastChecked($ruleId);
+            if (self::isWeakSignalCoolingDown($ruleId, 'weak_sell_signal')) {
+                return null;
+            }
             self::handleWeakSignal($rule, 'sell', $changePercent, $currentPrice, 'weak_sell_signal');
             return [
                 'direction' => 'sell',
@@ -225,6 +231,7 @@ class LeverageEngine
             'last_triggered_at' => date('Y-m-d H:i:s'),
             'last_trigger_direction' => $direction,
             'reference_price' => $currentPrice,
+            'peak_price' => $currentPrice,
         ], 'id = ?', [$ruleId]);
 
         cybokron_log("Leverage rule #{$ruleId} triggered: {$direction} signal, change={$changePercent}%, reference reset " . number_format($referencePrice, 2) . " → " . number_format($currentPrice, 2));
@@ -481,6 +488,29 @@ class LeverageEngine
     }
 
     /**
+     * A weak signal leaves the rule untouched, so its cooldown is read from the history.
+     */
+    private static function isWeakSignalCoolingDown(int $ruleId, string $eventType): bool
+    {
+        $minutes = self::resolveIntSetting('leverage_cooldown_minutes', 'LEVERAGE_COOLDOWN_MINUTES', 60);
+
+        return Database::queryOne(
+            'SELECT id FROM leverage_history WHERE rule_id = ? AND event_type = ? AND created_at > DATE_SUB(NOW(), INTERVAL ? MINUTE) LIMIT 1',
+            [$ruleId, $eventType, $minutes]
+        ) !== null;
+    }
+
+    /** The threshold that the event crossed, for the email. */
+    private static function crossedThreshold(array $rule, string $direction, string $eventType): string
+    {
+        if ($eventType === 'trailing_stop_signal') {
+            return '-' . (float) ($rule['trailing_stop_pct'] ?? 5.0);
+        }
+
+        return (string) $rule[$direction . '_threshold' . (str_contains($eventType, 'weak_') ? '_weak' : '')];
+    }
+
+    /**
      * Handle weak signal — save history, dispatch all channels, NO reference/direction update.
      */
     private static function handleWeakSignal(array $rule, string $direction, float $changePct, float $currentPrice, string $eventType): void
@@ -664,7 +694,7 @@ class LeverageEngine
         }
         $signalColor = $direction === 'buy' ? '#e74c3c' : '#27ae60';
         $changeStr = ($changePercent >= 0 ? '+' : '') . number_format($changePercent, 2) . '%';
-        $threshold = $direction === 'buy' ? $rule['buy_threshold'] : $rule['sell_threshold'];
+        $threshold = self::crossedThreshold($rule, $direction, $eventType);
         $portfolio = self::getPortfolioContext($rule);
         $e = fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
         $td = '<td style="padding:8px;border:1px solid #ddd">';
@@ -711,7 +741,7 @@ class LeverageEngine
         }
 
         $html .= '<p style="background:#fff3cd;padding:10px;border-radius:4px;border:1px solid #ffc107;font-size:13px;color:#856404">';
-        $html .= $e(t('leverage.email.reference_reset', ['price' => '₺' . number_format($currentPrice, 2, ',', '.')]));
+        $html .= $e(($isWeakSignal ? t('leverage.email.reference_kept') : t('leverage.email.reference_reset', ['price' => '₺' . number_format($currentPrice, 2, ',', '.')])));
         $html .= '</p>';
 
         $html .= '<hr style="margin:20px 0;border:none;border-top:1px solid #ddd">';
@@ -749,7 +779,7 @@ class LeverageEngine
             $signalLabel = $direction === 'buy' ? t('leverage.email.signal_buy') : t('leverage.email.signal_sell');
         }
         $changeStr = ($changePercent >= 0 ? '+' : '') . number_format($changePercent, 2) . '%';
-        $threshold = $direction === 'buy' ? $rule['buy_threshold'] : $rule['sell_threshold'];
+        $threshold = self::crossedThreshold($rule, $direction, $eventType);
 
         $text = t('leverage.email.signal_label', ['signal' => $signalLabel, 'currency' => $currencyCode]) . "\n\n";
         $text .= t('leverage.email.reference') . ": TL " . number_format($referencePrice, 2) . "\n";
@@ -782,7 +812,7 @@ class LeverageEngine
             $text .= t('leverage.email.position_count') . ": {$portfolio['position_count']}\n";
         }
 
-        $text .= "\n" . t('leverage.email.reference_reset', ['price' => 'TL ' . number_format($currentPrice, 2)]) . "\n";
+        $text .= "\n" . ($isWeakSignal ? t('leverage.email.reference_kept') : t('leverage.email.reference_reset', ['price' => 'TL ' . number_format($currentPrice, 2)])) . "\n";
 
         $text .= "\n---\n";
         $text .= t('leverage.email.rule') . ": {$rule['name']}\n";
@@ -1093,9 +1123,15 @@ class LeverageEngine
         if (isset($update['trailing_stop_enabled']) && $update['trailing_stop_enabled'] === 1) {
             $tsType = $update['trailing_stop_type'] ?? ($data['trailing_stop_type'] ?? 'auto');
             if ($tsType === 'auto') {
-                $currentRule = Database::queryOne('SELECT reference_price, peak_price FROM leverage_rules WHERE id = ?', [$id]);
-                if ($currentRule && ($currentRule['peak_price'] === null || (float) $currentRule['peak_price'] <= 0)) {
-                    $update['peak_price'] = (float) ($currentRule['reference_price'] ?? 0);
+                $currentRule = Database::queryOne('SELECT reference_price, peak_price, trailing_stop_enabled, trailing_stop_type FROM leverage_rules WHERE id = ?', [$id]);
+                if ($currentRule) {
+                    $oldReference = (float) $currentRule['reference_price'];
+                    $newReference = $update['reference_price'] ?? $oldReference;
+                    $wasTracking = (int) $currentRule['trailing_stop_enabled'] === 1 && $currentRule['trailing_stop_type'] === 'auto';
+                    // The peak starts over when tracking starts or the reference moves
+                    if (!$wasTracking || (float) ($currentRule['peak_price'] ?? 0) <= 0 || abs($newReference - $oldReference) > 0.000001) {
+                        $update['peak_price'] = $newReference;
+                    }
                 }
             }
         }
@@ -1142,6 +1178,7 @@ class LeverageEngine
 
         Database::update('leverage_rules', [
             'reference_price' => (float) $currentRate['sell_rate'],
+            'peak_price' => (float) $currentRate['sell_rate'], // an old peak would fire the trailing stop at once
             'last_trigger_direction' => null,
         ], 'id = ?', [$id]);
     }

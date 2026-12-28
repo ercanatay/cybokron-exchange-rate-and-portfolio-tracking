@@ -17,8 +17,11 @@ $levSaved = $message !== '' && $levPosted('action') === 'save_leverage_settings'
 $levFrom = $sendgridFromEmailVal;
 $levRecipients = $leverageNotifyEmailsDisplay;
 $levModel = $leverageAiModelVal;
-$levFromError = $levRecipientsError = $levModelError = '';
+$levKeyError = $levFromError = $levRecipientsError = $levModelError = '';
 if ($levSaved) {
+    if (strlen($levPosted('sendgrid_api_key')) > 500) {
+        $levKeyError = t('admin.ai.key_error');
+    }
     if ($levPosted('sendgrid_from_email') !== '' && !filter_var($levPosted('sendgrid_from_email'), FILTER_VALIDATE_EMAIL)) {
         $levFrom = $levPosted('sendgrid_from_email');
         $levFromError = t('admin.alerts.from_error');
@@ -41,10 +44,10 @@ $levRow = static fn(string $name, string $text, string $field, string $on, strin
     . '</div><div class="fg g2">' . $fields . '</div></div>';
 
 /** A stored key is never sent back: the box stays empty and its placeholder shows that one exists. */
-$levSecret = static fn(string $label, string $name, string $mask, string $example, string $class = ''): string => ui_field($label,
+$levSecret = static fn(string $label, string $name, string $mask, string $example, string $class = '', string $error = ''): string => ui_field($label,
     static fn(string $id, array $aria): string => '<span class="adm2-secret"><input class="in"' . ui_attrs(['id' => $id] + $aria + ['name' => $name, 'type' => 'password', 'placeholder' => $mask !== '' ? $mask : $example, 'autocomplete' => 'off', 'spellcheck' => 'false']) . '>'
         . ui_ibtn('eye', t('admin.openrouter_toggle_key') . ': ' . $label, '', ['data-toggle-password' => $id, 'aria-pressed' => 'false']) . '</span>',
-    t($mask !== '' ? 'admin.alerts.saved_key' : 'admin.alerts.no_key'), '', $class, $name);
+    t($mask !== '' ? 'admin.alerts.saved_key' : 'admin.alerts.no_key'), $error, $class, $name);
 
 $levDays = [];
 foreach (['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as $day) {
@@ -57,7 +60,7 @@ $levGeneral = $levRow(t('admin.alerts.system'), t('admin.alerts.system_desc'), '
     . ui_input(t('admin.alerts.wait'), ['id' => 'leverage_cooldown_minutes', 'name' => 'leverage_cooldown_minutes', 'type' => 'number', 'value' => $leverageCooldownVal, 'min' => 15, 'step' => 1], t('admin.alerts.wait_hint')));
 
 $levChannels = $levRow(t('admin.alerts.email'), t('admin.alerts.email_desc'), 'sendgrid_enabled', (string) $sendgridEnabledVal,
-    $levSecret(t('admin.alerts.sendgrid_key'), 'sendgrid_api_key', $sendgridApiKeyExists ? $sendgridApiKeyMasked : '', 'SG.xxx...', 'span')
+    $levSecret(t('admin.alerts.sendgrid_key'), 'sendgrid_api_key', $sendgridApiKeyExists ? $sendgridApiKeyMasked : '', 'SG.xxx...', 'span', $levKeyError)
     . ui_input(t('admin.alerts.from_email'), ['id' => 'sendgrid_from_email', 'name' => 'sendgrid_from_email', 'type' => 'email', 'value' => $levFrom, 'placeholder' => 'noreply@example.com'], '', $levFromError)
     . ui_input(t('admin.alerts.from_name'), ['id' => 'sendgrid_from_name', 'name' => 'sendgrid_from_name', 'value' => $sendgridFromNameVal, 'placeholder' => 'Cybokron Leverage', 'maxlength' => 100])
     . ui_input(t('admin.alerts.recipients'), ['id' => 'leverage_notify_emails', 'name' => 'leverage_notify_emails', 'value' => $levRecipients, 'placeholder' => 'user1@example.com, user2@example.com'], t('admin.alerts.recipients_hint'), $levRecipientsError, 'span'))

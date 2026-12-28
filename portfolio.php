@@ -68,8 +68,8 @@ function portfolioFieldFromExceptionMessage(string $message): ?string
 {
     $text = strtolower($message);
 
-    if (str_contains($text, 'installment_')) {
-        return 'installment_count';
+    if (preg_match('/installment_(?:count|card|statement_day|due_days)/', $text, $match)) {
+        return $match[0];
     }
     // Checked first: this message also mentions "currency" but belongs to the bank field.
     if (str_contains($text, 'bank_currency_mismatch')) {
@@ -287,13 +287,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($messageType === '' && $action === 'edit_group' && !empty($_POST['group_id'])) {
         try {
-            Portfolio::updateGroup((int) $_POST['group_id'], [
+            $groupSaved = Portfolio::updateGroup((int) $_POST['group_id'], [
                 'name' => trim((string) ($_POST['group_name'] ?? '')),
                 'color' => trim((string) ($_POST['group_color'] ?? '')),
                 'icon' => trim((string) ($_POST['group_icon'] ?? '')),
             ]);
-            $message = t('portfolio.groups.updated');
-            $messageType = 'success';
+            $message = t($groupSaved ? 'portfolio.groups.updated' : 'portfolio.grp.group.missing');
+            $messageType = $groupSaved ? 'success' : 'error';
         } catch (Throwable $e) {
             cybokron_log('Group edit failed: ' . $e->getMessage(), 'ERROR');
             $message = t('portfolio.groups.error');
@@ -357,12 +357,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($messageType === '' && $action === 'edit_tag' && !empty($_POST['tag_id'])) {
         try {
-            Portfolio::updateTag((int) $_POST['tag_id'], [
+            $tagSaved = Portfolio::updateTag((int) $_POST['tag_id'], [
                 'name' => trim((string) ($_POST['tag_name'] ?? '')),
                 'color' => trim((string) ($_POST['tag_color'] ?? '')),
             ]);
-            $message = t('portfolio.tags.updated');
-            $messageType = 'success';
+            $message = t($tagSaved ? 'portfolio.tags.updated' : 'portfolio.grp.tag.missing');
+            $messageType = $tagSaved ? 'success' : 'error';
         } catch (Throwable $e) {
             cybokron_log('Tag edit failed: ' . $e->getMessage(), 'ERROR');
             $message = t('portfolio.tags.error');

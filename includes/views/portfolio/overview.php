@@ -74,7 +74,7 @@ if (($summary['inflation_method'] ?? 'annual') === 'monthly') {
                 <p class="s muted"><?= t($ahead ? 'portfolio.overview.above' : 'portfolio.overview.below') ?></p>
             </div>
         </div>
-        <div class="pf-ov-axis"><?= ui_axis($cost, $bid, $target) ?></div>
+        <div class="pf-ov-axis"><?= ui_axis($cost, $bid, $target, ($summary['inflation_method'] ?? '') === 'monthly') ?></div>
     </div>
     <?= ui_table([[t('portfolio.overview.measure'), ''], [t('portfolio.overview.target_today'), 'r'], [t('portfolio.summary.inflation_gap'), 'r'], [$lastColumn, 'r']], $rows, t('portfolio.overview.targets'), ['widths' => [34, 22, 28, 16]]) ?>
     <div class="pf"><p class="s muted"><?= $how ?></p></div>

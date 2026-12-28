@@ -513,15 +513,21 @@ class Portfolio
                 if (!preg_match('/^[a-z0-9-]{1,100}$/', $slug)) {
                     throw new InvalidArgumentException('Invalid bank_slug format');
                 }
-                $bank = Database::queryOne('SELECT id FROM banks WHERE slug = ? AND is_active = 1', [$slug]);
-                if (!$bank) {
-                    throw new InvalidArgumentException('Invalid bank_slug');
-                }
-                $row = Database::queryOne("SELECT currency_id FROM portfolio WHERE {$where}", $params);
+                $row = Database::queryOne("SELECT currency_id, bank_id FROM portfolio WHERE {$where}", $params);
                 if (!$row) {
                     return false;
                 }
-                self::assertBankPublishesCurrency((int) $bank['id'], (int) $row['currency_id'], $slug);
+                $bank = Database::queryOne('SELECT id, is_active FROM banks WHERE slug = ?', [$slug]);
+                // The saved bank stays valid even after it is switched off
+                if ($bank && (int) $bank['id'] !== (int) $row['bank_id']) {
+                    if ((int) $bank['is_active'] !== 1) {
+                        throw new InvalidArgumentException('Invalid bank_slug');
+                    }
+                    self::assertBankPublishesCurrency((int) $bank['id'], (int) $row['currency_id'], $slug);
+                }
+                if (!$bank) {
+                    throw new InvalidArgumentException('Invalid bank_slug');
+                }
                 $update['bank_id'] = (int) $bank['id'];
             } else {
                 $update['bank_id'] = null;
@@ -682,7 +688,7 @@ class Portfolio
             throw new InvalidArgumentException('Group name is required (max 100 chars)');
         }
 
-        $slug = self::generateSlug($name);
+        $slug = self::freeSlug('portfolio_groups', $name, class_exists('Auth') && Auth::check() ? Auth::id() : null);
 
         $color = trim((string) ($data['color'] ?? '#3b82f6'));
         if (!preg_match('/^#[0-9a-fA-F]{6}$/', $color)) {
@@ -723,7 +729,6 @@ class Portfolio
                 throw new InvalidArgumentException('Group name is required (max 100 chars)');
             }
             $update['name'] = $name;
-            $update['slug'] = self::generateSlug($name);
         }
 
         if (isset($data['color'])) {
@@ -752,9 +757,12 @@ class Portfolio
             }
         }
 
-        $exists = Database::queryOne("SELECT id FROM portfolio_groups WHERE {$where}", $params);
+        $exists = Database::queryOne("SELECT id, name, user_id FROM portfolio_groups WHERE {$where}", $params);
         if (!$exists) {
             return false;
+        }
+        if (isset($update['name']) && $update['name'] !== $exists['name']) {
+            $update['slug'] = self::freeSlug('portfolio_groups', $update['name'], $exists['user_id'] !== null ? (int) $exists['user_id'] : null, $id);
         }
 
         Database::update('portfolio_groups', $update, $where, $params);
@@ -879,7 +887,7 @@ class Portfolio
             throw new InvalidArgumentException('Tag name is required (max 50 chars)');
         }
 
-        $slug = self::generateSlug($name);
+        $slug = self::freeSlug('portfolio_tags', $name, class_exists('Auth') && Auth::check() ? Auth::id() : null);
 
         $color = trim((string) ($data['color'] ?? '#8b5cf6'));
         if (!preg_match('/^#[0-9a-fA-F]{6}$/', $color)) {
@@ -916,7 +924,6 @@ class Portfolio
                 throw new InvalidArgumentException('Tag name is required (max 50 chars)');
             }
             $update['name'] = $name;
-            $update['slug'] = self::generateSlug($name);
         }
 
         if (isset($data['color'])) {
@@ -940,9 +947,12 @@ class Portfolio
             }
         }
 
-        $exists = Database::queryOne("SELECT id FROM portfolio_tags WHERE {$where}", $params);
+        $exists = Database::queryOne("SELECT id, name, user_id FROM portfolio_tags WHERE {$where}", $params);
         if (!$exists) {
             return false;
+        }
+        if (isset($update['name']) && $update['name'] !== $exists['name']) {
+            $update['slug'] = self::freeSlug('portfolio_tags', $update['name'], $exists['user_id'] !== null ? (int) $exists['user_id'] : null, $id);
         }
 
         Database::update('portfolio_tags', $update, $where, $params);
@@ -1121,6 +1131,27 @@ class Portfolio
             ];
         }
         return $result;
+    }
+
+    /**
+     * A slug no other group or tag of this owner uses. The same name twice is refused;
+     * a name that only looks alike ("Doviz", "Döviz") gets a number.
+     */
+    private static function freeSlug(string $table, string $name, ?int $userId, int $exceptId = 0): string
+    {
+        $slug = self::generateSlug($name);
+        $rows = Database::query("SELECT name, slug FROM {$table} WHERE user_id <=> ? AND id <> ?", [$userId, $exceptId]);
+        foreach ($rows as $row) {
+            if (mb_strtolower($row['name'], 'UTF-8') === mb_strtolower($name, 'UTF-8')) {
+                throw new InvalidArgumentException('Duplicate name');
+            }
+        }
+        $used = array_column($rows, 'slug');
+        for ($free = $slug, $n = 2; in_array($free, $used, true); $n++) {
+            $free = substr($slug, 0, 95) . '-' . $n;
+        }
+
+        return $free;
     }
 
     /**

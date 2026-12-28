@@ -98,6 +98,7 @@ $pfWhat = ui_select(t('portfolio.buyform.currency'), $pfCurrencyOptions, $pfVals
 
 $pfSource = t('portfolio.buyform.source_hint');
 if ($editItem && !empty($editItem['bank_slug']) && !isset($pfBankOptions[$editItem['bank_slug']])) {
+    $pfBankOptions[$editItem['bank_slug']] = ui_e((string) $editItem['bank_name']);
     $pfSource = '<span class="warn">' . t('portfolio.buyform.source_inactive', ['bank' => (string) $editItem['bank_name']]) . '</span>';
 }
 $pfWhen = $pfInput(t('portfolio.form.buy_date'), 'buy_date', ['type' => 'date', 'required' => true], t('portfolio.buyform.date_hint'))
@@ -141,7 +142,7 @@ if ($editItem) {
     $pfFigures = $pfCost(
         ui_asset($editItem, ui_num((float) $pfAmount, max(0, strlen((string) strrchr($pfAmount, '.')) - 1)) . ' ' . $pfUnit . ' × ' . ui_money((float) $editItem['buy_rate'])),
         ui_money($pfPaid)
-    ) . ($pfPriced ? ui_axis($pfPaid, $pfBid, $pfTarget) : '') . ui_kv($pfFacts);
+    ) . ($pfPriced ? ui_axis($pfPaid, $pfBid, $pfTarget, ($summary['inflation_method'] ?? '') === 'monthly') : '') . ui_kv($pfFacts);
     $pfPlanHtml = '';
     if ($pfSchedule) {
         $pfPlanRows = [];

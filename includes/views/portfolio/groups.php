@@ -54,15 +54,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $messageType === 'error'
         $grpFailed['error'] = t('portfolio.grp.' . $grpKind . '.error_empty');
     } elseif (mb_strlen($grpName, 'UTF-8') > $grpMax) {
         $grpFailed['error'] = t('portfolio.grp.error_long', ['max' => $grpMax, 'count' => mb_strlen($grpName, 'UTF-8')]);
-    } elseif ($grpKind === 'group') {
-        // Groups are unique by slug and owner, so "Doviz" collides with "Döviz".
-        $grpSlug = (new ReflectionMethod(Portfolio::class, 'generateSlug'))->invoke(null, $grpName);
-        $grpOwner = array_column($groups, 'user_id', 'id')[$grpFailed['id']] ?? Auth::id();
-        foreach ($groups as $grpOther) {
-            if ($grpOther['slug'] === $grpSlug && (int) $grpOther['id'] !== $grpFailed['id'] && (int) $grpOther['user_id'] === (int) $grpOwner) {
-                $grpFailed['error'] = mb_strtolower($grpOther['name'], 'UTF-8') === mb_strtolower($grpName, 'UTF-8')
-                    ? t('portfolio.grp.group.error_taken')
-                    : t('portfolio.grp.group.error_similar', ['name' => $grpOther['name']]);
+    } else {
+        $grpRows = $grpKind === 'group' ? $groups : $tags;
+        $grpOwner = array_column($grpRows, 'user_id', 'id')[$grpFailed['id']] ?? Auth::id();
+        foreach ($grpRows as $grpOther) {
+            if ((int) $grpOther['id'] !== $grpFailed['id'] && (int) $grpOther['user_id'] === (int) $grpOwner
+                && mb_strtolower($grpOther['name'], 'UTF-8') === mb_strtolower($grpName, 'UTF-8')) {
+                $grpFailed['error'] = t('portfolio.grp.' . $grpKind . '.error_taken');
                 break;
             }
         }

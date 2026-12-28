@@ -234,7 +234,7 @@ if ($topMovers !== []) {
             $gap = $bid - $target;
             $amount = '<span class="num ' . ($gap >= 0 ? 'gain">▲ ' : 'loss">▼ ') . ui_money(abs($gap), 0) . '</span>';
             $lead = '<p class="rates-lead">' . str_replace('__AMOUNT__', $amount, t($gap >= 0 ? 'rates.portfolio.above' : 'rates.portfolio.below', ['amount' => '__AMOUNT__'])) . '</p>'
-                . '<div class="rates-axis">' . ui_axis($cost, $bid, $target) . '</div>';
+                . '<div class="rates-axis">' . ui_axis($cost, $bid, $target, ($portfolioSummary['inflation_method'] ?? '') === 'monthly') . '</div>';
         }
         $blocks['portfolio'] = ui_panel(t('rates.portfolio.title'), $lead . '<div class="rates-metrics">' . ui_stats($facts, 3, 6) . '</div>',
             ['actions' => ui_btn(t('rates.portfolio.open'), 'quiet rates-open', 'right', ['href' => 'portfolio.php'])]);
