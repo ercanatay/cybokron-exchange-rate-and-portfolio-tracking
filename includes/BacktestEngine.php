@@ -779,7 +779,7 @@ class BacktestEngine
     private function validateDateRange(string $dateFrom, string $dateTo): ?string
     {
         // Validate format
-        $from = DateTime::createFromFormat('Y-m-d', $dateFrom);
+        $from = DateTime::createFromFormat('!Y-m-d', $dateFrom);
         $fromErrors = DateTime::getLastErrors();
         $hasFromErrors = is_array($fromErrors)
             && (($fromErrors['warning_count'] ?? 0) > 0 || ($fromErrors['error_count'] ?? 0) > 0);
@@ -788,7 +788,7 @@ class BacktestEngine
             return 'Invalid date_from format (expected Y-m-d)';
         }
 
-        $to = DateTime::createFromFormat('Y-m-d', $dateTo);
+        $to = DateTime::createFromFormat('!Y-m-d', $dateTo);
         $toErrors = DateTime::getLastErrors();
         $hasToErrors = is_array($toErrors)
             && (($toErrors['warning_count'] ?? 0) > 0 || ($toErrors['error_count'] ?? 0) > 0);

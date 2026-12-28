@@ -22,7 +22,7 @@
 class InstallmentSchedule
 {
     /** Fixed-date national holidays (month-day). */
-    private const FIXED_HOLIDAYS = ['01-01', '04-23', '05-01', '05-19', '07-15', '08-30', '10-29'];
+    public const FIXED_HOLIDAYS = ['01-01', '04-23', '05-01', '05-19', '07-15', '08-30', '10-29'];
 
     /**
      * @return array{

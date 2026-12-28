@@ -1,0 +1,23 @@
+/* leverage: history, webhooks, backtest, glossary */
+.levh-url{display:block;font:500 14px/1.45 "IBM Plex Mono",monospace;color:var(--muted);overflow-wrap:anywhere}
+.levh-name{overflow-wrap:anywhere}
+.levh-acts{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+.levh-run{display:grid;gap:14px 16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));align-items:start}
+.levh-run>.f:has(select),.levh-run>.btn,.levh-run>.hint{grid-column:1/-1}
+.levh-run>.hint{font-size:14px;color:var(--muted)}
+.levh-verdict{font-size:19px;line-height:1.45;color:var(--ink);max-width:64ch}
+#backtest-output:empty{display:none}
+.levh-signals>.tw{max-height:480px;overflow:auto}
+.levh-terms{display:grid}
+.levh-terms>div{display:grid;gap:4px;padding:14px 0;border-top:1px solid var(--line)}
+.levh-terms>div:first-child{border-top:0;padding-top:4px}
+.levh-terms dt{font-weight:600;color:var(--ink)}
+.levh-terms dd{max-width:68ch}
+.levh-grp.levh-grp{font-size:19px}
+@container (min-width:720px){
+.levh-run{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+.levh-run>.btn{grid-column:auto;margin-top:29px}
+.levh-terms>div{grid-template-columns:200px minmax(0,1fr);gap:4px 24px}
+}
+@container (max-width:719.98px){.levh-acts{justify-content:flex-start}.levh-verdict{font-size:17px}}
+@container (min-width:1100px){.levh-run{grid-template-columns:repeat(2,minmax(0,1fr)) repeat(2,170px) auto}.levh-run>.f:has(select){grid-column:auto}}

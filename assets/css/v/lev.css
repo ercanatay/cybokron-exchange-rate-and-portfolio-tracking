@@ -1,0 +1,56 @@
+/* Leverage rules: price scale, rule card, rule form */
+.lev-rules{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+.lev-listhead{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;justify-content:space-between}
+.lev-title{display:grid;gap:6px;min-width:0;width:100%}
+.lev-name{display:flex;gap:12px;align-items:start;justify-content:space-between}
+.lev-name h3,#rule-delete-name{min-width:0;overflow-wrap:anywhere}
+.lev-line{font-size:17px;font-weight:600;color:var(--ink);line-height:1.35;text-wrap:pretty}
+.lev-body{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+.lev-main{display:grid;gap:18px;align-content:start;min-width:0}
+.lev-scale{display:grid;gap:14px;min-width:0}
+.lev-plot{position:relative;height:100px}
+.lev-rail{position:absolute;left:0;right:0;top:42px;height:16px;background:var(--sunken);border:1px solid var(--field);border-radius:2px;overflow:hidden}
+.lev-zone{position:absolute;top:0;bottom:0}
+.lev-b{background:var(--accent)}
+.lev-s{background:var(--warn)}
+.lev-wb{background:repeating-linear-gradient(90deg,var(--accent) 0 2px,var(--tint) 2px 6px)}
+.lev-ws{background:repeating-linear-gradient(90deg,var(--warn) 0 2px,var(--warn-t) 2px 6px)}
+.lev-now{position:absolute;top:32px;height:36px;width:6px;margin-left:-3px;background:var(--ink);border:1px solid var(--surface);border-radius:2px}
+.lev-ref{position:absolute;top:42px;height:30px;width:2px;margin-left:-1px;background:var(--ink)}
+.lev-stop{position:absolute;top:36px;height:28px;width:0;margin-left:-1px;border-left:2px dashed var(--loss)}
+.lev-lab{position:absolute;white-space:nowrap;font-size:14px;line-height:22px;color:var(--muted)}
+.lev-lab b{color:var(--ink);font-weight:600;font-size:16px}
+.lev-up{top:2px}
+.lev-dn{top:76px}
+.lev-lab.lev-c{transform:translateX(-50%)}
+.lev-lab.lev-r{transform:translateX(-100%)}
+.lev-ends{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.lev-end{display:grid;gap:10px;align-content:start}
+.lev-end+.lev-end{text-align:right}
+.lev-lv{display:grid;font-size:14px;line-height:1.4;color:var(--muted)}
+.lev-lv b{color:var(--ink);font-weight:600;font-size:16px}
+.lev-key{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;border:1px solid var(--field)}
+.lev-key.lev-dash{width:0;height:14px;border:0;border-left:2px dashed var(--loss);border-radius:0;vertical-align:-2px;margin:0 8px 0 2px}
+.lev-acts{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+.lev-acts>.inline-form{display:grid}
+.lev-acts>:last-child:nth-child(odd){grid-column:1/-1}
+.lev-radios{display:grid;gap:0 20px;grid-template-columns:minmax(0,1fr)}
+.lev-join{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+#rule-form .in[disabled]{opacity:1}
+.lev-preview{padding-top:4px}
+.lev-small{font-weight:400}
+[aria-busy=true]>.lev-idle,:not([aria-busy=true])>.lev-busy{display:none}
+.lev-cta .btn svg.i{width:20px;height:20px;color:inherit}
+.lev-body>.kv{align-content:start}
+@container (max-width:359.98px){.lev-lab{font-size:13px}.lev-lab b{font-size:14px}}
+@container (min-width:720px){
+.lev-acts{display:flex;flex-wrap:wrap}
+.lev-acts>:last-child{margin-left:auto}
+.lev-radios{display:flex;flex-wrap:wrap}
+.lev-join{grid-template-columns:minmax(0,1fr) auto}
+.lev-end>*{justify-self:start}
+.lev-end+.lev-end>*{justify-self:end}
+}
+@container (min-width:1100px){
+.lev-card .lev-body{grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:48px}
+}

@@ -7,16 +7,18 @@
  * makes a stale "logged out" page reappear while the session is still valid.
  */
 
-const CACHE_NAME = 'cybokron-v6';
+const CACHE_NAME = 'cybokron-v7';
 
 // Static, session-independent assets only. Precaching HTML entry points used to
 // fire several credentialed requests at once during install, which raced the
 // remember-me token rotation and logged the user out.
 const STATIC_ASSETS = [
-  '/assets/css/style.css',
-  '/assets/css/currency-icons.css',
+  '/assets/css/invest.css',
+  '/assets/fonts/ibm-plex-sans-latin.woff2',
+  '/assets/fonts/ibm-plex-sans-latin-ext.woff2',
   '/assets/js/bootstrap.js',
   '/assets/js/theme.js',
+  '/assets/js/ui.js',
   '/assets/js/actions.js',
   '/assets/js/app.js',
   '/assets/js/converter.js',

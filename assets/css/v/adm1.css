@@ -1,0 +1,51 @@
+/* admin 1: settings rows, sortable lists */
+.adm1-set{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);padding:20px 16px;border-bottom:1px solid var(--line)}
+.adm1-set:last-child{border-bottom:0}
+.adm1-set .tx{display:grid;gap:4px;align-content:start}
+.adm1-set .tx p{max-width:60ch}
+.adm1-set .ct{display:grid;gap:14px;align-content:start;grid-template-columns:minmax(0,1fr);min-width:0}
+.adm1-set .note{margin-top:14px}
+.adm1-line{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);align-items:end}
+.adm1-health{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);align-items:center}
+.adm1-health .when{font-size:24px;font-weight:600;color:var(--ink);line-height:1.2}
+.adm1-acts{display:grid;gap:8px}.adm1-acts>*{display:grid}
+.adm1-s{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}.adm1-acts .adm1-s{justify-content:center;flex-wrap:nowrap}
+.adm1-filter{border-bottom:1px solid var(--line)}
+.sw input:checked~span>.adm1-off,.sw input:not(:checked)~span>.adm1-on{display:none}
+.adm1-list>li{display:grid;grid-template-columns:44px 20px minmax(0,1fr) auto;gap:0 6px;align-items:center;padding:8px 12px 8px 4px;border-bottom:1px solid var(--line);background:var(--surface)}
+.adm1-list>li:last-child{border-bottom:0}
+.adm1-list .nm{grid-column:3;font-weight:600;color:var(--ink)}
+.adm1-list .mv{grid-column:4;grid-row:1}
+.adm1-list .sw{grid-column:3/-1;grid-row:2}
+.adm1-list .sw span{color:var(--text)}
+.adm1-no{color:var(--muted);text-align:center;min-width:20px;font-weight:400}
+.adm1-mv{display:inline-flex;gap:0}
+.adm1-grip{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;border:0;border-radius:6px;background:transparent;color:var(--muted);cursor:grab;touch-action:none}
+.adm1-grip:hover{background:var(--tint);color:var(--accent)}
+.adm1-grip svg.i{stroke-width:3}
+.adm1-cur{display:flex;align-items:center;gap:8px;margin-left:-10px}
+.adm1-tb td{vertical-align:middle}.adm1-tb tbody th{vertical-align:middle}
+.adm1-tb.t th small{font-weight:400}
+.adm1-mv .btn[disabled]{border-color:transparent;background:transparent;color:var(--line)!important}
+.adm1-list>li:last-child{border-radius:0 0 7px 7px}
+.adm1-status{display:inline-flex;gap:8px;align-items:center;font-size:14px;color:var(--muted);min-height:32px}
+.adm1-status .gain{color:var(--gain)}.adm1-status .loss{color:var(--loss)}
+.adm1-spin{width:18px;height:18px;flex:none;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:adm1-turn .9s linear infinite}
+@keyframes adm1-turn{to{transform:rotate(360deg)}}
+.adm1-held{position:relative;z-index:2;background:var(--raise)!important;box-shadow:var(--lift),0 0 0 1px var(--accent);border-radius:8px}.adm1-held .adm1-grip{cursor:grabbing}
+@container (max-width:719.98px){
+.adm1-tb.t.cards tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px}.adm1-tb.t.cards tr>*{grid-column:1/-1}
+.adm1-act.t.cards tr>td:nth-last-child(2){grid-column:1;justify-content:start;align-items:center}.adm1-act.t.cards tr>td:last-child{grid-column:2;align-items:center}.adm1-act.t.cards tr>td:nth-last-child(-n+2)::before{display:none}
+}
+@container (min-width:720px){
+.adm1-set{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:14px 32px;padding:22px 20px}
+.adm1-line{grid-template-columns:minmax(0,1fr) auto}
+.adm1-health{grid-template-columns:minmax(0,1fr) auto}
+.adm1-acts{display:flex}
+.adm1-list>li{grid-template-columns:44px 20px minmax(0,1fr) 150px auto;gap:0 10px;padding:8px 20px 8px 10px}
+.adm1-list .sw{grid-column:4;grid-row:1}.adm1-list .mv{grid-column:5}
+.adm1-cell-off{background:var(--sunken)}
+.adm1-tb.t tr>:first-child{padding-left:20px}.adm1-tb.t tr>:last-child{padding-right:20px}
+.adm1-tb.t tbody tr:last-child>:first-child{border-bottom-left-radius:7px}.adm1-tb.t tbody tr:last-child>:last-child{border-bottom-right-radius:7px}
+.adm1-line.two{grid-template-columns:minmax(0,1fr) auto}.adm1-line.two>div:first-of-type{grid-column:1/-1}}
+@container (min-width:1100px){.adm1-line.two{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto}.adm1-line.two>div:first-of-type{grid-column:auto}}

@@ -5,6 +5,7 @@
  */
 
 require_once __DIR__ . '/includes/helpers.php';
+require_once __DIR__ . '/includes/ui.php';
 cybokron_init();
 applySecurityHeaders();
 ensureWebSessionStarted();
@@ -39,7 +40,7 @@ $defaultBankSetting = Database::queryOne('SELECT value FROM settings WHERE `key`
 $defaultBank = $defaultBankSetting['value'] ?? 'all';
 
 // Get selected bank from query parameter (or use default)
-$selectedBank = $_GET['bank'] ?? $defaultBank;
+$selectedBank = is_string($_GET['bank'] ?? null) ? $_GET['bank'] : $defaultBank;
 $rates = $selectedBank === 'all' 
     ? getLatestRates(homepageOnly: true) 
     : getLatestRates(bankSlug: $selectedBank, homepageOnly: true);
@@ -129,358 +130,228 @@ $widgetVisible = [];
 foreach ($widgetConfig as $w) {
     $widgetVisible[$w['id']] = $w['visible'] ?? true;
 }
-?>
-<!DOCTYPE html>
-<html lang="<?= htmlspecialchars($currentLocale) ?>" data-layout-default="<?= isFullwidthDefault() ? 'fullwidth' : 'normal' ?>">
-<head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <meta name="theme-color" content="#3b82f6">
-        <meta name="mobile-web-app-capable" content="yes">
-        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-        <title><?= t('index.page_title') ?> — <?= APP_NAME ?></title>
-<?= renderSeoMeta([
-    'title' => t('index.page_title') . ' — ' . APP_NAME,
+
+$isRatesAdmin = Auth::check() && Auth::isAdmin();
+$singleBank = count($ratesByBank) === 1;
+$jsText = static fn(string $key, array $tokens = []): string => html_entity_decode(t($key, $tokens), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+// The server ignores this request from anyone but an administrator, so only they get the button.
+$updateForm = static fn(string $kind = '', string $label = ''): string => $isRatesAdmin
+    ? '<form method="POST" class="rates-update" data-rates-update>' . ui_hidden(['action' => 'update_rates'])
+        . ui_btn($label !== '' ? $label : t('rates.update_now'), $kind, 'refresh', ['type' => 'submit', 'data-busy' => $jsText('rates.updating')]) . '</form>'
+    : '';
+
+/* ─── Bank choice, update button, refresh status ─── */
+$bankOptions = ['all' => t('rates.all_banks')];
+foreach ($banks as $bank) {
+    $bankOptions[$bank['slug']] = ui_e($bank['name']);
+}
+$bankTools = '<div class="rates-tools"><form method="get" action="index.php" class="rates-bank">'
+    . ui_select(t('converter.bank'), $bankOptions, $selectedBank, ['id' => 'bank-select', 'name' => 'bank', 'data-autosubmit' => true]) . '</form>' . $updateForm() . '</div>';
+$refreshStatus = '<p id="rates-refresh-status" class="rates-status s muted" role="status">';
+foreach (['ready' => 'refresh', 'updated' => 'check', 'hidden' => 'pause', 'failed' => 'alert'] as $state => $icon) {
+    $refreshStatus .= '<span data-state="' . $state . '"' . ($state === 'ready' ? '' : ' hidden') . '>' . ui_icon($icon) . '</span>';
+}
+$refreshStatus .= '<span data-text>' . t('index.refresh.status_ready') . '</span></p>';
+
+/* ─── Blocks: id => HTML. "widgets" is two of them. ─── */
+$blocks = [];
+
+if ($ratesByBank === []) {
+    $blocks['rates'] = '<div class="panel">' . ui_empty('rates', t('index.empty_title'), t($isRatesAdmin ? 'rates.empty_admin' : 'rates.empty_guest'),
+        $isRatesAdmin ? '<code class="code">php cron/update_rates.php</code>' . $updateForm('pri') : '') . '</div>';
+} else {
+    $tables = [];
+    foreach ($ratesByBank as $bankSlug => $bankRates) {
+        $bankName = (string) ($bankRates[0]['bank_name'] ?? $bankSlug);
+        $scrapedAt = (string) ($bankRates[0]['scraped_at'] ?? '');
+        $rows = array_map(static function (array $rate): array {
+            $change = (float) ($rate['change_percent'] ?? 0);
+
+            return [
+                ui_asset($rate),
+                '<span class="rates-r rate-buy">' . formatRate((float) $rate['buy_rate']) . '</span>',
+                '<span class="rates-r rate-sell">' . formatRate((float) $rate['sell_rate']) . '</span><span class="sub m-only rate-change">' . ui_delta($change) . '</span>',
+                '<span class="rate-change">' . ui_delta($change) . '</span>',
+            ];
+        }, $bankRates);
+        $tables[] = ui_panel(ui_e($bankName), ui_table(
+            [[t('rates.currency'), ''], [t('rates.buy'), 'r'], [t('rates.sell') . ' <span class="m-only">' . t('rates.and_change') . '</span>', 'r'], [t('index.table.change'), 'r t-up']],
+            $rows, t('index.table.caption', ['bank' => $bankName]),
+            ['class' => 'rates-t', 'widths' => [40, 21, 21, 18], 'row_attrs' => static fn(int $i): array => [
+                'data-currency' => $bankRates[$i]['currency_code'], 'data-bank' => $bankRates[$i]['bank_slug'],
+                'data-buy' => (float) $bankRates[$i]['buy_rate'], 'data-sell' => (float) $bankRates[$i]['sell_rate'], 'data-change' => (float) ($bankRates[$i]['change_percent'] ?? 0),
+            ]]
+        ), ['pad' => false,
+            'sub' => $scrapedAt !== '' ? t('rates.last_update') . ' <span' . ui_attrs(['data-scraped' => $bankSlug, 'data-at' => $scrapedAt]) . '>' . ui_datetime($scrapedAt) . '</span>' : '',
+            'foot' => $tables === [] ? '<p class="s muted">' . t('rates.which_side') . '</p>' : '',
+        ]);
+    }
+    $blocks['rates'] = '<div class="stack rates-gap' . ($singleBank ? ' rates-one' : '') . '">' . implode('', $tables) . '</div>';
+}
+
+if ($converterRates !== []) {
+    $currencyOptions = [];
+    foreach ($converterCurrencies as $code) {
+        $currencyOptions[$code] = ui_e($code) . ' · ' . ($code === 'TRY' ? t('rates.converter.lira') : ui_e($currencyNameMap[$code] ?? $code));
+    }
+    $fromCurrency = in_array('USD', $chartCurrencies, true) ? 'USD' : $chartCurrencies[0];
+    $blocks['converter'] = ui_panel(t('rates.converter.title'), '<div class="rates-conv">'
+        . ui_input(t('converter.amount'), ['type' => 'number', 'id' => 'converter-amount', 'value' => '100', 'min' => '0', 'step' => '0.01', 'inputmode' => 'decimal'])
+        . ui_select(t('converter.bank'), array_map('ui_e', $converterBankNames), array_key_first($converterBankNames), ['id' => 'converter-bank'])
+        . '<div class="rates-pair">' . ui_select(t('converter.from'), $currencyOptions, $fromCurrency, ['id' => 'converter-from'])
+        . ui_ibtn('swap', t('rates.converter.swap'), '', ['id' => 'converter-swap'])
+        . ui_select(t('converter.to'), $currencyOptions, 'TRY', ['id' => 'converter-to']) . '</div>'
+        . ui_select(t('rates.converter.type'), ['sell' => t('rates.converter.type_sell'), 'buy' => t('rates.converter.type_buy')], 'sell', ['id' => 'converter-rate-type'], '', '', 'rates-type')
+        . '<div class="rates-res" role="status"><span class="muted">' . t('converter.result') . '</span><span id="converter-result" class="rates-out">–</span><span id="converter-detail" class="s muted"></span></div></div>');
+}
+
+if ($topMovers !== []) {
+    $movers = '';
+    foreach ($topMovers as $i => $code) {
+        $chg = (float) $changeByCurrency[$code];
+        $movers .= '<li><span class="muted">' . ($i + 1) . '</span><span class="asset">' . ui_chip($code) . '<span class="strong">' . ui_e($currencyNameMap[$code] ?? $code) . '<span class="sr"> ' . ui_e($code) . '</span></span></span>'
+            . '<span class="rates-mbar" aria-hidden="true"><i class="' . ($chg < 0 ? 'l' : '') . '" style="width:' . round(min(abs($chg) * 20, 100)) . '%"></i></span>' . ui_delta($chg) . '</li>';
+    }
+    $blocks['movers'] = ui_panel(t('rates.movers'), '<ol class="rates-mov">' . $movers . '</ol>', ['pad' => false]);
+
+    if ($portfolioSummary && !empty($portfolioSummary['items'])) {
+        $cost = (float) ($portfolioSummary['total_cost'] ?? 0);
+        $ask = (float) ($portfolioSummary['total_value'] ?? 0);
+        $bid = (float) ($portfolioSummary['total_value_buy'] ?? $ask);
+        $askPercent = (float) ($portfolioSummary['profit_percent'] ?? 0);
+        $target = (float) ($portfolioSummary['inflation_target'] ?? 0);
+        $facts = [
+            [t('rates.portfolio.cost'), ui_money($cost)],
+            [t('rates.portfolio.value_buy'), ui_money($bid)],
+            [t('rates.portfolio.profit_buy'), ui_money($bid - $cost, 2, true), ui_delta((float) ($portfolioSummary['profit_percent_buy'] ?? $askPercent)), ui_tone($bid - $cost)],
+            [t('rates.portfolio.value_sell'), ui_money($ask)],
+            [t('rates.portfolio.profit_sell'), ui_money($ask - $cost, 2, true), ui_delta($askPercent), ui_tone($ask - $cost)],
+            [t('rates.portfolio.target'), $target > 0 ? ui_money($target) : t('ui.no_data')],
+        ];
+        $lead = '';
+        if ($target > 0) {
+            $gap = $bid - $target;
+            $amount = '<span class="num ' . ($gap >= 0 ? 'gain">▲ ' : 'loss">▼ ') . ui_money(abs($gap), 0) . '</span>';
+            $lead = '<p class="rates-lead">' . str_replace('__AMOUNT__', $amount, t($gap >= 0 ? 'rates.portfolio.above' : 'rates.portfolio.below', ['amount' => '__AMOUNT__'])) . '</p>'
+                . '<div class="rates-axis">' . ui_axis($cost, $bid, $target) . '</div>';
+        }
+        $blocks['portfolio'] = ui_panel(t('rates.portfolio.title'), $lead . '<div class="rates-metrics">' . ui_stats($facts, 3, 6) . '</div>',
+            ['actions' => ui_btn(t('rates.portfolio.open'), 'quiet rates-open', 'right', ['href' => 'portfolio.php'])]);
+    }
+}
+
+if ($chartCurrencies !== []) {
+    // One bank per chart: mixing banks would draw jumps that never happened.
+    $chartOptions = [];
+    foreach ($chartCurrencies as $code) {
+        foreach ($converterRates as $bankSlug => $codes) {
+            if (isset($codes[$code])) {
+                $chartOptions[$code] = ['label' => ui_e($code) . ' · ' . ui_e($currencyNameMap[$code] ?? $code), 'data-bank' => $bankSlug, 'data-bank-name' => $converterBankNames[$bankSlug]];
+                break;
+            }
+        }
+    }
+    $dayOptions = [];
+    foreach ([7, 30, 90, 180, 365] as $days) {
+        $dayOptions[$days] = $days . ' ' . t('index.chart.days_unit');
+    }
+    $chartBox = static fn(string $state, string $icon, string $title, string $text, string $role = 'status', string $action = ''): string =>
+        '<div class="rates-box" role="' . $role . '" data-chart="' . $state . '"' . ($state === 'loading' ? '' : ' hidden') . '>' . ui_icon($icon) . '<h3>' . $title . '</h3><p class="muted">' . $text . '</p>' . $action . '</div>';
+    $legend = static fn(string $side, string $color, string $dash): string => '<span class="rates-key"><svg width="26" height="8" aria-hidden="true"><line x1="0" x2="26" y1="4" y2="4" stroke="var(' . $color . ')" stroke-width="3"' . $dash . '/></svg>'
+        . t('chart.label.' . $side) . ' <b class="strong num" data-last="' . $side . '"></b></span>';
+    $blocks['chart'] = ui_panel(t('rates.history.title'), '<div class="rates-ctl">'
+        . ui_select(t('index.chart.currency'), $chartOptions, $defaultChartCurrency, ['id' => 'chart-currency'])
+        . ui_select(t('index.chart.days'), $dayOptions, isset($dayOptions[$chartDefaultDaysValue]) ? $chartDefaultDaysValue : 7, ['id' => 'chart-days']) . '</div>'
+        . '<div id="rate-chart-area">'
+        . $chartBox('loading', 'clock', t('rates.history.loading'), ui_e($defaultChartCurrency) . ', ' . $dayOptions[isset($dayOptions[$chartDefaultDaysValue]) ? $chartDefaultDaysValue : 7])
+        . $chartBox('failed', 'alert', t('rates.history.failed'), t('rates.history.failed_text'), 'alert', ui_btn(t('rates.retry'), '', 'refresh', ['id' => 'chart-retry']))
+        . $chartBox('none', 'chart', t('rates.history.none'), t('rates.history.none_text'))
+        . '<div data-chart="ready" class="stack" style="gap:10px" hidden><div class="row s rates-legend">' . $legend('buy', '--accent', '') . $legend('sell', '--muted', ' stroke-dasharray="6 4"') . '<span class="muted" data-chart-bank></span></div>'
+        . '<div class="rates-plot"><canvas id="rate-chart"' . ui_attrs(['role' => 'img', 'aria-label' => $jsText('index.chart.aria_label'), 'data-label-buy' => $jsText('chart.label.buy'), 'data-label-sell' => $jsText('chart.label.sell')]) . '></canvas></div></div></div>');
+}
+
+/* ─── Order from the admin page, grouped into rows ─── */
+$sequence = [];
+foreach ($widgetConfig as $widget) {
+    if ($widget['visible'] ?? true) {
+        array_push($sequence, ...($widget['id'] === 'widgets' ? ['movers', 'portfolio'] : [$widget['id']]));
+    }
+}
+$sequence = array_values(array_filter($sequence, static fn(string $id): bool => $id === 'bank_selector' || isset($blocks[$id])));
+$bankFirst = ($sequence[0] ?? '') === 'bank_selector';
+
+// Neighbours of the rates table stack beside it, on the side the order puts them.
+// The portfolio and a bank choice further down take a row of their own.
+$rowsOut = [];
+$run = [];
+$closeRun = static function () use (&$rowsOut, &$run): void {
+    if ($run !== []) {
+        $rowsOut[] = $run;
+        $run = [];
+    }
+};
+foreach ($bankFirst ? array_slice($sequence, 1) : $sequence as $id) {
+    if ($id === 'portfolio' || $id === 'bank_selector') {
+        $closeRun();
+        $rowsOut[] = [$id];
+        continue;
+    }
+    $run[] = $id;
+    if ($id === 'rates' && count($run) > 1) {
+        $closeRun();
+    }
+}
+$closeRun();
+
+ui_page_start([
+    'title' => t('index.page_title'),
     'description' => t('seo.index_description'),
     'page' => 'index.php',
-]) ?>
-        <script nonce="<?= htmlspecialchars(getCspNonce()) ?>">(function(){try{var t=localStorage.getItem('cybokron_theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t)}else if(window.matchMedia('(prefers-color-scheme:light)').matches){document.documentElement.setAttribute('data-theme','light')}}catch(e){}})();</script>
-        <script nonce="<?= htmlspecialchars(getCspNonce()) ?>">(function(){try{var l=localStorage.getItem('cybokron_layout');if(l!=='fullwidth'&&l!=='normal'){l=document.documentElement.getAttribute('data-layout-default')||'normal'}document.documentElement.setAttribute('data-layout',l)}catch(e){}})();</script>
-        <link rel="icon" type="image/svg+xml" href="favicon.svg">
-        <link rel="manifest" href="manifest.json">
-        <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
-        <link rel="stylesheet" href="<?= assetUrl('assets/css/currency-icons.css') ?>">
-</head>
-<body>
-    <a href="#main-content" class="skip-link"><?= t('common.skip_to_content') ?></a>
-    <?php $activePage = 'rates'; include __DIR__ . '/includes/header.php'; ?>
+    'active' => 'rates',
+    'css' => ['rates'],
+]);
+?>
+        <div class="rates-head"><div><h1><?= t('rates.title') ?></h1><?= $bankFirst ? $refreshStatus : '' ?></div><?= $bankFirst ? $bankTools : '' ?></div>
+<?php
+if ($messageType === 'error') {
+    echo ui_note('<b>' . ui_e($message) . '</b><br>' . t('rates.kept'), 'loss', null, $updateForm('', t('rates.retry')));
+} else {
+    echo ui_flash($message, $messageType);
+}
 
-    <main id="main-content" class="container">
-        <?php if ($message): ?>
-            <div class="alert alert-<?= $messageType ?>" role="<?= $messageType === 'error' ? 'alert' : 'status' ?>">
-                <?= htmlspecialchars($message) ?>
-            </div>
-        <?php endif; ?>
-        
-        
-        <?php foreach ($widgetConfig as $widget): ?>
-        <?php $wid = $widget['id']; $wVisible = $widget['visible'] ?? true; ?>
+foreach ($rowsOut as $row) {
+    if ($row === ['bank_selector']) {
+        echo '<div class="rates-head"><div>' . $refreshStatus . '</div>' . $bankTools . '</div>';
+        continue;
+    }
+    $html = array_map(static fn(string $id): string => $blocks[$id], $row);
+    if (count($row) === 1) {
+        echo $html[0];
+    } elseif ($row[0] === 'rates') {
+        echo '<div class="cols c21">' . $html[0] . '<div class="stack rates-gap">' . implode('', array_slice($html, 1)) . '</div></div>';
+    } elseif (end($row) === 'rates') {
+        echo '<div class="cols c12"><div class="stack rates-gap">' . implode('', array_slice($html, 0, -1)) . '</div>' . end($html) . '</div>';
+    } else {
+        echo '<div class="cols c2">' . implode('', $html) . '</div>';
+    }
+}
 
-        <?php if ($wid === 'bank_selector' && $wVisible): ?>
-        <!-- Bank Selector -->
-        <section class="bank-section" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 1.5rem; border-radius: 12px; margin-bottom: 2rem;">
-            <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; justify-content: space-between;">
-                <form method="get" action="index.php" style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; margin: 0;">
-                    <label for="bank-select" style="font-weight: 600; font-size: 1.1rem;">🏦 <?= t('converter.bank') ?>:</label>
-                    <select id="bank-select" name="bank" data-autosubmit style="padding: 0.75rem 1rem; border-radius: 8px; border: none; font-size: 1rem; min-width: 200px; cursor: pointer;">
-                        <option value="all" <?= $selectedBank === 'all' ? 'selected' : '' ?>>
-                            <?= t('admin.all_banks') ?>
-                        </option>
-                        <?php foreach ($banks as $bank): ?>
-                            <option value="<?= htmlspecialchars($bank['slug']) ?>" <?= $selectedBank === $bank['slug'] ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($bank['name']) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                </form>
-                <form method="POST" style="margin: 0;">
-                    <input type="hidden" name="action" value="update_rates">
-                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken()) ?>">
-                    <button type="submit" class="btn btn-primary" style="display: flex; align-items: center; gap: 0.5rem; background: white; color: #667eea; border: none; padding: 0.75rem 1.5rem; border-radius: 8px; font-weight: 600; cursor: pointer; transition: all 0.2s;">
-                        🔄 <?= t('admin.update_rates_now') ?>
-                    </button>
-                </form>
-            </div>
-        </section>
-
-        <p
-            id="rates-refresh-status"
-            class="sr-only"
-            role="status"
-            aria-live="polite"
-            data-updated-template="<?= htmlspecialchars(t('index.refresh.status_updated')) ?>"
-        >
-            <?= t('index.refresh.status_ready') ?>
-        </p>
-        <?php endif; ?>
-
-        <?php if ($wid === 'converter' && $wVisible && !empty($converterRates) && !empty($converterCurrencies)): ?>
-        <section class="bank-section converter-section">
-            <h2>🔄 <?= t('converter.title') ?></h2>
-            <div class="converter-grid">
-                <div class="converter-field">
-                    <label for="converter-amount"><?= t('converter.amount') ?></label>
-                    <input type="number" id="converter-amount" value="100" min="0" step="0.01" inputmode="decimal">
-                </div>
-                <div class="converter-field">
-                    <label for="converter-from"><?= t('converter.from') ?></label>
-                    <select id="converter-from">
-                        <?php foreach ($converterCurrencies as $c): ?>
-                            <option value="<?= htmlspecialchars($c) ?>" <?= $c === 'USD' ? 'selected' : '' ?>><?= htmlspecialchars($c) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <button type="button" class="converter-swap-btn" id="converter-swap" title="<?= t('converter.from') ?> ⇄ <?= t('converter.to') ?>">⇄</button>
-                <div class="converter-field">
-                    <label for="converter-to"><?= t('converter.to') ?></label>
-                    <select id="converter-to">
-                        <?php foreach ($converterCurrencies as $c): ?>
-                            <option value="<?= htmlspecialchars($c) ?>" <?= $c === 'TRY' ? 'selected' : '' ?>><?= htmlspecialchars($c) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div class="converter-field">
-                    <label for="converter-rate-type"><?= t('converter.rate_type') ?></label>
-                    <select id="converter-rate-type">
-                        <option value="sell"><?= t('index.table.bank_sell') ?></option>
-                        <option value="buy"><?= t('index.table.bank_buy') ?></option>
-                    </select>
-                </div>
-                <div class="converter-field">
-                    <label for="converter-bank"><?= t('converter.bank') ?></label>
-                    <select id="converter-bank">
-                        <?php foreach (array_keys($converterRates) as $slug): ?>
-                            <option value="<?= htmlspecialchars($slug) ?>"><?= htmlspecialchars($converterBankNames[$slug] ?? $slug) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div class="converter-result">
-                    <span class="converter-result-label"><?= t('converter.result') ?></span>
-                    <span id="converter-result" class="converter-result-value">—</span>
-                </div>
-            </div>
-        </section>
-        <?php endif; ?>
-
-        <?php if ($wid === 'widgets' && $wVisible && !empty($topMovers)): ?>
-        <section class="bank-section widgets-section">
-            <h2>📊 <?= t('index.widgets.title') ?></h2>
-            <div class="widgets-grid">
-                <!-- Top Movers Card -->
-                <div class="widget-card">
-                    <div class="widget-card-header">
-                        <div class="widget-card-icon icon-movers">🔥</div>
-                        <h3><?= t('index.widgets.top_movers') ?></h3>
-                    </div>
-                    <div class="widget-card-body">
-                        <ul class="widget-list">
-                            <?php $rank = 0; foreach ($topMovers as $code): ?>
-                                <?php
-                                    $chg = $changeByCurrency[$code] ?? 0;
-                                    $rank++;
-                                    $changeWidth = min(abs($chg) * 20, 100); // Scale: 5% change = 100% bar
-                                ?>
-                                <li class="<?= changeClass($chg) ?>" style="--change-width: <?= $changeWidth ?>%">
-                                    <span class="mover-rank"><?= $rank ?></span>
-                                    <span class="mover-currency">
-                                        <span class="currency-code"><?= htmlspecialchars($code) ?></span>
-                                        <?php $cName = $currencyNameMap[$code] ?? ''; if ($cName !== ''): ?>
-                                            <span class="currency-label"><?= htmlspecialchars($cName) ?></span>
-                                        <?php endif; ?>
-                                    </span>
-                                    <span class="mover-change">
-                                        <?= changeArrow($chg) ?> %<?= formatNumberLocalized(abs($chg), 2) ?>
-                                    </span>
-                                </li>
-                            <?php endforeach; ?>
-                        </ul>
-                    </div>
-                </div>
-
-                <?php if ($portfolioSummary && !empty($portfolioSummary['items'])): ?>
-                <!-- Portfolio Summary Card -->
-                <?php
-                    $totalCost = (float) ($portfolioSummary['total_cost'] ?? 0);
-                    $totalValue = (float) ($portfolioSummary['total_value'] ?? 0);          // satış kuru
-                    $totalValueBuy = (float) ($portfolioSummary['total_value_buy'] ?? $totalValue); // alış kuru (bozdurma)
-                    $profitPercent = (float) ($portfolioSummary['profit_percent'] ?? 0);
-                    $profitPercentBuy = (float) ($portfolioSummary['profit_percent_buy'] ?? $profitPercent);
-                    $profitAmount = $totalValue - $totalCost;
-                    $profitAmountBuy = $totalValueBuy - $totalCost;
-                    $isProfit = $profitPercent >= 0;
-                    $isProfitBuy = $profitPercentBuy >= 0;
-                    $inflationTarget = (float) ($portfolioSummary['inflation_target'] ?? 0);
-                ?>
-                <div class="widget-card">
-                    <div class="widget-card-header">
-                        <div class="widget-card-icon icon-portfolio">💼</div>
-                        <h3><?= t('index.widgets.portfolio_summary') ?></h3>
-                    </div>
-                    <div class="widget-card-body">
-                        <div class="portfolio-metrics">
-                            <div class="portfolio-metric">
-                                <span class="portfolio-metric-label"><?= t('portfolio.summary.total_cost') ?></span>
-                                <span class="portfolio-metric-value"><?= formatTRY($totalCost) ?></span>
-                            </div>
-                            <div class="portfolio-metric metric-highlight">
-                                <span class="portfolio-metric-label"><?= t('portfolio.summary.current_value_buy') ?></span>
-                                <span class="portfolio-metric-value"><?= formatTRY($totalValueBuy) ?></span>
-                            </div>
-                            <div class="portfolio-metric">
-                                <span class="portfolio-metric-label"><?= t('portfolio.summary.current_value_sell') ?></span>
-                                <span class="portfolio-metric-value"><?= formatTRY($totalValue) ?></span>
-                            </div>
-                            <div class="portfolio-metric <?= $isProfitBuy ? 'metric-profit' : 'metric-loss' ?>">
-                                <span class="portfolio-metric-label"><?= t('portfolio.summary.profit_loss_buy') ?></span>
-                                <span class="portfolio-metric-value"><?= $isProfitBuy ? '+' : '' ?><?= formatTRY($profitAmountBuy) ?></span>
-                            </div>
-                            <div class="portfolio-metric <?= $isProfit ? 'metric-profit' : 'metric-loss' ?>">
-                                <span class="portfolio-metric-label"><?= t('portfolio.summary.profit_loss_sell') ?></span>
-                                <span class="portfolio-metric-value"><?= $isProfit ? '+' : '' ?><?= formatTRY($profitAmount) ?></span>
-                            </div>
-                            <div class="portfolio-metric metric-inflation">
-                                <span class="portfolio-metric-label"><?= t('portfolio.summary.inflation_target') ?></span>
-                                <span class="portfolio-metric-value"><?= formatTRY($inflationTarget) ?></span>
-                            </div>
-                        </div>
-                        <div class="portfolio-profit-badge <?= $isProfitBuy ? 'badge-profit' : 'badge-loss' ?>">
-                            <span class="badge-arrow"><?= $isProfitBuy ? '▲' : '▼' ?></span>
-                            %<?= formatNumberLocalized(abs($profitPercentBuy), 2) ?>
-                        </div>
-                        <a href="portfolio.php" class="btn-portfolio">
-                            <?= t('nav.portfolio') ?>
-                            <span class="btn-arrow">→</span>
-                        </a>
-                    </div>
-                </div>
-                <?php endif; ?>
-            </div>
-        </section>
-        <?php endif; ?>
-
-        <?php if ($wid === 'chart' && $wVisible && !empty($chartCurrencies)): ?>
-        <section class="chart-section bank-section">
-            <h2>📈 <?= t('index.chart.title') ?></h2>
-            <div class="chart-controls">
-                <label for="chart-currency"><?= t('index.chart.currency') ?></label>
-                <select id="chart-currency">
-                    <?php foreach ($chartCurrencies as $code): ?>
-                        <option value="<?= htmlspecialchars($code) ?>" <?= $code === $defaultChartCurrency ? 'selected' : '' ?>>
-                            <?= htmlspecialchars($code) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-                <label for="chart-days"><?= t('index.chart.days') ?></label>
-                <select id="chart-days">
-                    <option value="7" <?= $chartDefaultDaysValue === 7 ? 'selected' : '' ?>>7 <?= t('index.chart.days_unit') ?></option>
-                    <option value="30" <?= $chartDefaultDaysValue === 30 ? 'selected' : '' ?>>30 <?= t('index.chart.days_unit') ?></option>
-                    <option value="90" <?= $chartDefaultDaysValue === 90 ? 'selected' : '' ?>>90 <?= t('index.chart.days_unit') ?></option>
-                    <option value="180" <?= $chartDefaultDaysValue === 180 ? 'selected' : '' ?>>180 <?= t('index.chart.days_unit') ?></option>
-                    <option value="365" <?= $chartDefaultDaysValue === 365 ? 'selected' : '' ?>>365 <?= t('index.chart.days_unit') ?></option>
-                </select>
-            </div>
-            <div class="chart-container">
-                <canvas id="rate-chart" role="img" aria-label="<?= htmlspecialchars(t('index.chart.aria_label')) ?>" data-label-buy="<?= htmlspecialchars(t('chart.label.buy')) ?>" data-label-sell="<?= htmlspecialchars(t('chart.label.sell')) ?>"></canvas>
-            </div>
-        </section>
-        <?php endif; ?>
-
-        <?php if ($wid === 'rates' && $wVisible): ?>
-        <?php foreach ($ratesByBank as $bankSlug => $bankRates): ?>
-            <?php $bankName = $bankRates[0]['bank_name'] ?? $bankSlug; ?>
-            <section class="bank-section">
-                <h2>🏦 <?= htmlspecialchars($bankName) ?></h2>
-                <?php if (!empty($bankRates[0]['scraped_at'])): ?>
-                    <p class="last-update">
-                        <?= t('index.last_update', ['datetime' => formatDateTime((string) $bankRates[0]['scraped_at'])]) ?>
-                    </p>
-                <?php endif; ?>
-
-                <div class="table-responsive">
-                    <table class="rates-table">
-                        <caption class="sr-only"><?= htmlspecialchars(t('index.table.caption', ['bank' => (string) $bankName])) ?></caption>
-                        <thead>
-                            <tr>
-                                <th scope="col"><?= t('index.table.currency') ?></th>
-                                <th scope="col"><?= t('index.table.code') ?></th>
-                                <th scope="col" class="text-right"><?= t('index.table.bank_buy') ?></th>
-                                <th scope="col" class="text-right"><?= t('index.table.bank_sell') ?></th>
-                                <th scope="col" class="text-right"><?= t('index.table.change') ?></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($bankRates as $rate): ?>
-                                <?php $change = (float) ($rate['change_percent'] ?? 0); ?>
-                                <tr data-currency="<?= htmlspecialchars($rate['currency_code']) ?>" data-bank="<?= htmlspecialchars($rate['bank_slug']) ?>">
-                                    <td>
-                                        <div style="display: flex; align-items: center; gap: 0.75rem;">
-                                            <?php
-                                            $code = $rate['currency_code'];
-                                            $isPreciousMetal = in_array($code, ['XAU', 'XAG', 'XPT', 'XPD']);
-                                            
-                                            if ($isPreciousMetal): ?>
-                                                <!-- Precious metals: gradient background -->
-                                                <div class="currency-icon currency-icon-sm currency-icon-<?= htmlspecialchars($code) ?>">
-                                                    <span class="currency-icon-fallback"><?= htmlspecialchars($code) ?></span>
-                                                </div>
-                                            <?php else:
-                                                $imgPath = "assets/images/currencies/{$code}.svg";
-                                                $imgPathPng = "assets/images/currencies/{$code}.png";
-                                                ?>
-                                                <div class="currency-icon currency-icon-sm">
-                                                    <?php if (file_exists($imgPath)): ?>
-                                                        <img src="<?= $imgPath ?>" alt="<?= htmlspecialchars($code) ?>" loading="lazy">
-                                                    <?php elseif (file_exists($imgPathPng)): ?>
-                                                        <img src="<?= $imgPathPng ?>" alt="<?= htmlspecialchars($code) ?>" loading="lazy">
-                                                    <?php else: ?>
-                                                        <span class="currency-icon-fallback" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
-                                                            <?= htmlspecialchars(substr($code, 0, 2)) ?>
-                                                        </span>
-                                                    <?php endif; ?>
-                                                </div>
-                                            <?php endif; ?>
-                                            <span class="currency-name"><?= htmlspecialchars(localizedCurrencyName($rate)) ?></span>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <span class="currency-code"><?= htmlspecialchars($rate['currency_code']) ?></span>
-                                    </td>
-                                    <td class="text-right mono rate-buy"><?= formatRate((float) $rate['buy_rate']) ?></td>
-                                    <td class="text-right mono rate-sell"><?= formatRate((float) $rate['sell_rate']) ?></td>
-                                    <td class="text-right rate-change <?= changeClass($change) ?>">
-                                        <?= changeArrow($change) ?>
-                                        % <?= formatNumberLocalized(abs($change), 2) ?>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-        <?php endforeach; ?>
-
-        <?php if (empty($ratesByBank)): ?>
-            <div class="empty-state">
-                <h2><?= t('index.empty_title') ?></h2>
-                <p><?= t('index.empty_desc') ?></p>
-                <code>php cron/update_rates.php</code>
-            </div>
-        <?php endif; ?>
-        <?php endif; ?>
-
-        <?php endforeach; ?>
-    </main>
-
-    <footer class="footer">
-        <div class="container">
-            <p class="footer-links">
-                Cybokron v<?= htmlspecialchars($version) ?> |
-                <a href="https://github.com/ercanatay/cybokron-exchange-rate-and-portfolio-tracking" target="_blank" rel="noopener noreferrer"><?= t('footer.github') ?><span class="sr-only"> <?= htmlspecialchars($newTabText) ?></span></a> |
-                <a href="https://github.com/ercanatay/cybokron-exchange-rate-and-portfolio-tracking/blob/main/CODE_OF_CONDUCT.md" target="_blank" rel="noopener noreferrer"><?= t('footer.code_of_conduct') ?><span class="sr-only"> <?= htmlspecialchars($newTabText) ?></span></a> |
-                <a href="LICENSE" target="_blank" rel="noopener noreferrer"><?= t('footer.license') ?><span class="sr-only"> <?= htmlspecialchars($newTabText) ?></span></a>
-            </p>
-        </div>
-    </footer>
-
-    <script id="cybokron-rates-data" type="application/json"><?= json_encode($converterRates ?? []) ?></script>
-    <script src="<?= assetUrl('assets/js/bootstrap.js') ?>" defer></script>
-    <script src="<?= assetUrl('assets/js/lib/chart.umd.min.js') ?>" defer></script>
-    <script src="<?= assetUrl('assets/js/app.js') ?>" defer></script>
-    <?php if (!empty($converterRates)): ?>
-    <script src="<?= assetUrl('assets/js/converter.js') ?>" defer></script>
-    <?php endif; ?>
-    <?php if (!empty($chartCurrencies)): ?>
-    <script src="<?= assetUrl('assets/js/chart.js') ?>" defer></script>
-    <?php endif; ?>
-</body>
-</html>
+$scripts = ['app.js'];
+if (in_array('converter', $sequence, true)) {
+    $scripts[] = 'converter.js';
+}
+if (in_array('chart', $sequence, true)) {
+    array_push($scripts, 'lib/chart.umd.min.js', 'chart.js');
+}
+ui_page_end($scripts, ui_data('cybokron-rates-data', $converterRates) . ui_data('rates-text', [
+    'ready' => $jsText('index.refresh.status_ready'),
+    'updated' => $jsText('index.refresh.status_updated'),
+    'hidden' => $jsText('rates.status_hidden'),
+    'failed' => $jsText('rates.status_failed', ['time' => '__TIME__']),
+    'usedSell' => $jsText('rates.converter.used_sell'),
+    'usedBuy' => $jsText('rates.converter.used_buy'),
+    'none' => $jsText('rates.converter.none', ['bank' => '__BANK__', 'code' => '__CODE__']),
+    'cross' => $jsText('rates.converter.cross'),
+    'same' => $jsText('rates.converter.same'),
+]));

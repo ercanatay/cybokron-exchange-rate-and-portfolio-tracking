@@ -1,0 +1,59 @@
+/* rates home */
+.rates-head{display:grid;gap:16px}
+.rates-head>div:first-child{display:grid;gap:6px}
+.rates-status{display:flex;gap:8px;align-items:center}.rates-status>[data-state]{display:flex}
+.rates-tools{display:grid;gap:12px}
+.rates-update{margin:0;display:grid}
+.rates-gap{gap:20px}
+.rates-t.t :is(th,td){vertical-align:middle;padding:10px 8px}
+.rates-t.t :is(th,td):first-child{padding-left:16px}
+.rates-t.t :is(th,td):nth-child(3){padding-right:16px}
+.rates-t.t thead th{padding-block:0}
+.rates-sort{display:block;width:100%;min-width:44px;min-height:44px;padding:6px 0;border:0;background:none;color:inherit;font-weight:500;text-align:inherit;cursor:pointer}
+.rates-sort:hover{color:var(--accent)}
+[aria-sort]>.rates-sort{color:var(--accent)}[aria-sort=ascending]>.rates-sort::after{content:" ↑"}[aria-sort=descending]>.rates-sort::after{content:" ↓"}
+.rates-r{font-size:16px;font-weight:600;color:var(--ink);white-space:nowrap}
+.rates-t .asset{gap:8px}.rates-t .asset .nm{overflow-wrap:anywhere}.rates-t .asset small{font-weight:400}
+.rates-conv{display:grid;gap:14px 12px;grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+.rates-pair,.rates-type,.rates-res{grid-column:1/-1}
+.rates-pair{display:grid;gap:14px 8px;grid-template-columns:minmax(0,1fr) 44px;align-items:end}
+.rates-pair>.f{grid-column:1}
+.rates-pair>.btn{grid-column:2;grid-row:1/3;align-self:center;margin-top:26px}
+.rates-pair>.btn svg.i{transform:rotate(90deg)}
+.rates-open{padding-inline:4px}
+.rates-res{display:grid;gap:4px;border-top:1px solid var(--line);padding-top:14px}
+.rates-out{font-size:30px;font-weight:600;line-height:1.15;color:var(--ink);letter-spacing:-.01em;overflow-wrap:anywhere}
+.rates-mov>li{display:grid;grid-template-columns:18px minmax(0,1fr) 56px auto;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
+.rates-mov>li>.num{min-width:66px;text-align:right}
+.rates-mov>li:last-child{border-bottom:0}
+.rates-mbar{height:4px;background:var(--sunken);display:block}
+.rates-mbar i{display:block;height:4px;background:var(--gain)}
+.rates-mbar i.l{background:var(--loss)}
+.rates-lead{font-size:20px;line-height:1.35;font-weight:600;color:var(--ink);text-wrap:balance}
+.rates-ctl{display:grid;gap:12px;grid-template-columns:minmax(0,5fr) minmax(0,3fr)}
+.rates-legend{gap:6px 20px}.rates-key{display:inline-flex;align-items:center;gap:6px}
+.rates-plot{position:relative;height:290px;min-width:0}
+.rates-box{min-height:324px;display:grid;justify-items:center;align-content:center;gap:10px;text-align:center;padding:16px;background:var(--sunken);border:1px solid var(--line);border-radius:6px}
+.rates-box>svg.i{width:32px;height:32px;color:var(--muted)}
+@container (max-width:479.98px){.rates-t.t :is(th,td){padding-inline:4px}.rates-t.t :is(th,td):first-child{padding-left:12px}.rates-t.t :is(th,td):nth-child(3){padding-right:12px}.rates-t .asset{gap:6px}.rates-t .asset .chip{min-width:40px;padding:0 3px}}
+@container (min-width:480px){.rates-tools{display:flex;align-items:end}.rates-bank{flex:1 1 200px}}
+@container (min-width:720px){
+.rates-t.t :is(th,td){padding:12px}
+.rates-t.t :is(th,td):first-child{padding-left:20px}
+.rates-t.t :is(th,td):nth-child(3){padding-right:12px}
+.rates-t.t :is(th,td):last-child{padding-right:20px}
+.rates-r{font-size:19px}
+.rates-mov>li{padding:12px 20px}
+.rates-lead{font-size:24px}
+.rates-ctl{max-width:520px}
+.rates-out{font-size:34px}
+}
+@container (min-width:720px) and (max-width:1099.98px){
+.rates-pair{grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr)}
+.rates-pair>:is(.f,.btn){grid-column:auto;grid-row:1;margin-top:0;align-self:end}
+.rates-pair>.btn svg.i{transform:none}
+.rates-mov>li{grid-template-columns:18px 260px minmax(0,1fr) auto}
+}
+@container (min-width:900px){.rates-head{display:flex;justify-content:space-between;align-items:end}.rates-bank{flex:0 0 220px}}
+@container (min-width:1100px){.rates-one .rates-t.t tbody :is(th,td){padding-block:16.5px}.cols>.stack .rates-plot{height:390px}}
+@container (max-width:359.98px){.rates-t .asset .chip,.rates-mbar{display:none}.rates-metrics .stats{grid-template-columns:minmax(0,1fr)}.rates-axis .axis .m b{font-size:14px}.rates-mov>li{grid-template-columns:18px minmax(0,1fr) auto}}

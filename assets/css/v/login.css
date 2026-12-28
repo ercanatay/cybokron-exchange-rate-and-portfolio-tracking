@@ -1,0 +1,4 @@
+.login{align-items:center;gap:40px}
+.app .login h1{font-size:clamp(28px,4.4cqw,52px);letter-spacing:-.02em;line-height:1.1}
+.login-text{max-width:52ch}
+.login-back{min-height:44px;display:inline-flex;align-items:center}

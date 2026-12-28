@@ -2,234 +2,78 @@
 /**
  * Shared header component — Navigation Bar
  *
- * Required variables before include:
- *   $currentLocale     — Current locale code (e.g. 'tr', 'en')
- *   $activePage        — Active page identifier: 'rates', 'portfolio', 'observability', 'admin'
- *
- * Optional:
- *   $availableLocales  — Array of locale codes (defaults to getAvailableLocales())
+ * Set before include (ui_page_start() does this): $currentLocale, $activePage.
  */
 
-if (!isset($availableLocales)) {
-    $availableLocales = getAvailableLocales();
-}
-$_headerActivePage = $activePage ?? '';
+$_locales = getAvailableLocales();
 $_isAdmin = Auth::check() && Auth::isAdmin();
+$_nav = ['rates' => ['index.php', 'rates', t('nav.rates')], 'portfolio' => ['portfolio.php', 'portfolio', t('nav.portfolio')]];
+if ($_isAdmin) {
+    $_nav += [
+        'observability' => ['observability.php', 'eye', t('observability.title')],
+        'openrouter' => ['openrouter.php', 'ai', 'AI'],
+        'leverage' => ['leverage.php', 'lever', t('nav.leverage')],
+        'admin' => ['admin.php', 'admin', t('admin.title')],
+    ];
+}
+$_localeName = static function (string $locale): string {
+    $name = t('nav.language_name.' . $locale);
+
+    return str_contains($name, 'nav.language_name.') ? strtoupper($locale) : $name;
+};
+$_current = static fn(string $key): string => ($activePage ?? '') === $key ? ' aria-current="page"' : '';
+$_themeLabels = ['data-label-light' => t('theme.switch_to_light'), 'data-label-dark' => t('theme.switch_to_dark')];
+$_layoutLabels = ['data-label-expand' => t('layout.switch_to_fullwidth'), 'data-label-collapse' => t('layout.switch_to_normal')];
+$_themeIcons = ui_icon('moon', 'when-light') . ui_icon('sun', 'when-dark');
 ?>
-<header class="header">
-    <div class="container header-container">
-        <!-- Brand -->
-        <a href="index.php" class="header-brand" aria-label="<?= APP_NAME ?>">
-            <span class="header-brand-logo">C</span>
-            <span class="header-brand-text">Cybokron</span>
-        </a>
-
-        <!-- Desktop nav links (center) -->
-        <nav class="header-nav" id="header-nav" role="navigation" aria-label="<?= htmlspecialchars(t('nav.main')) ?>">
-            <div class="header-nav-links">
-                <a href="index.php" class="header-nav-link <?= $_headerActivePage === 'rates' ? 'active' : '' ?>"
-                    <?= $_headerActivePage === 'rates' ? ' aria-current="page"' : '' ?>>
-                    <?= t('nav.rates') ?>
-                </a>
-                <a href="portfolio.php" class="header-nav-link <?= $_headerActivePage === 'portfolio' ? 'active' : '' ?>"
-                    <?= $_headerActivePage === 'portfolio' ? ' aria-current="page"' : '' ?>>
-                    <?= t('nav.portfolio') ?>
-                </a>
-                <?php if ($_isAdmin): ?>
-                    <a href="observability.php" class="header-nav-link <?= $_headerActivePage === 'observability' ? 'active' : '' ?>"
-                        <?= $_headerActivePage === 'observability' ? ' aria-current="page"' : '' ?>>
-                        <?= t('observability.title') ?>
-                    </a>
-                    <a href="openrouter.php" class="header-nav-link <?= $_headerActivePage === 'openrouter' ? 'active' : '' ?>"
-                        <?= $_headerActivePage === 'openrouter' ? ' aria-current="page"' : '' ?>>
-                        AI
-                    </a>
-                    <a href="leverage.php" class="header-nav-link <?= $_headerActivePage === 'leverage' ? 'active' : '' ?>"
-                        <?= $_headerActivePage === 'leverage' ? ' aria-current="page"' : '' ?>>
-                        <?= t('nav.leverage') ?>
-                    </a>
-                    <a href="admin.php" class="header-nav-link <?= $_headerActivePage === 'admin' ? 'active' : '' ?>"
-                        <?= $_headerActivePage === 'admin' ? ' aria-current="page"' : '' ?>>
-                        <?= t('admin.title') ?>
-                    </a>
-                <?php endif; ?>
-            </div>
+<header class="top">
+    <div class="top-in">
+        <a class="brand" href="index.php"><svg viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="6" fill="var(--accent)"/><path d="M6 19h16" stroke="var(--on-accent)" stroke-width="3"/><path d="M10 14v10M18 6v18" stroke="var(--on-accent)" stroke-width="3"/></svg>Cybokron</a>
+        <nav class="nav" aria-label="<?= ui_e(t('nav.main')) ?>">
+<?php foreach ($_nav as $key => [$href, , $label]): ?>
+            <a href="<?= $href ?>"<?= $_current($key) ?>><?= $label ?></a>
+<?php endforeach; ?>
         </nav>
-
-        <!-- Right actions -->
-        <div class="header-actions">
-            <!-- Language switcher dropdown -->
-            <div class="header-lang-dropdown" id="header-lang-dropdown">
-                <button type="button" class="header-action-btn header-lang-trigger" id="header-lang-trigger"
-                    aria-expanded="false" aria-haspopup="true"
-                    title="<?= htmlspecialchars(t('nav.theme_toggle')) ?>">
-                    <?= strtoupper($currentLocale) ?>
-                </button>
-                <div class="header-lang-menu" id="header-lang-menu" role="menu">
-                    <?php foreach ($availableLocales as $locale): ?>
-                        <?php
-                        $localeName = t('nav.language_name.' . $locale);
-                        if (str_contains($localeName, 'nav.language_name.')) {
-                            $localeName = strtoupper($locale);
-                        }
-                        ?>
-                        <a href="<?= htmlspecialchars(buildLocaleUrl($locale)) ?>"
-                            class="header-lang-option <?= $currentLocale === $locale ? 'active' : '' ?>"
-                            lang="<?= htmlspecialchars($locale) ?>" hreflang="<?= htmlspecialchars($locale) ?>"
-                            role="menuitem"
-                            aria-label="<?= htmlspecialchars(t('nav.language_switch_to', ['language' => $localeName])) ?>">
-                            <span class="lang-code"><?= strtoupper($locale) ?></span>
-                            <span class="lang-name"><?= htmlspecialchars($localeName) ?></span>
-                            <?php if ($currentLocale === $locale): ?>
-                                <span class="lang-check">✓</span>
-                            <?php endif; ?>
-                        </a>
-                    <?php endforeach; ?>
+        <div class="tools">
+            <div class="lang" id="header-lang">
+                <?= ui_btn(strtoupper($currentLocale), 'quiet', 'globe', ['data-menu' => 'header-lang-menu', 'aria-expanded' => 'false', 'aria-controls' => 'header-lang-menu', 'aria-label' => t('nav.language') . ': ' . strtoupper($currentLocale), 'title' => t('nav.language')]) ?>
+                <div class="pop" id="header-lang-menu" hidden>
+<?php foreach ($_locales as $locale): ?>
+                    <a href="<?= ui_e(buildLocaleUrl($locale)) ?>" lang="<?= ui_e($locale) ?>" hreflang="<?= ui_e($locale) ?>"<?= $currentLocale === $locale ? ' aria-current="true"' : '' ?>><span class="strong"><?= strtoupper($locale) ?></span> <?= ui_e($_localeName($locale)) ?></a>
+<?php endforeach; ?>
                 </div>
             </div>
-
-            <!-- Theme toggle -->
-            <button type="button" id="theme-toggle" class="header-action-btn"
-                aria-label="<?= t('nav.theme_toggle') ?>" title="<?= t('nav.theme_toggle') ?>"
-                data-label-light="<?= htmlspecialchars(t('theme.switch_to_light')) ?>"
-                data-label-dark="<?= htmlspecialchars(t('theme.switch_to_dark')) ?>">
-                <span class="theme-icon">🌙</span>
-            </button>
-
-            <!-- Layout toggle -->
-            <button type="button" id="layout-toggle" class="header-action-btn"
-                aria-label="<?= t('nav.layout_toggle') ?>" title="<?= t('nav.layout_toggle') ?>"
-                aria-pressed="false"
-                data-label-expand="<?= htmlspecialchars(t('layout.switch_to_fullwidth')) ?>"
-                data-label-collapse="<?= htmlspecialchars(t('layout.switch_to_normal')) ?>">
-                <span class="layout-icon">&#x229E;</span>
-            </button>
-
-            <!-- Auth -->
-            <?php if (Auth::check()): ?>
-                <form method="POST" action="logout.php" class="header-auth-form" style="display:inline">
-                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken()) ?>">
-                    <button type="submit" class="header-auth-btn header-auth-btn--logout" title="<?= t('nav.logout') ?>">
-                        <?= t('nav.logout') ?>
-                    </button>
-                </form>
-            <?php else: ?>
-                <a href="login.php" class="header-auth-btn header-auth-btn--login" title="<?= t('nav.login') ?>">
-                    <?= t('nav.login') ?>
-                </a>
-            <?php endif; ?>
+            <?= ui_btn('<span class="sr" data-theme-label>' . t('nav.theme_toggle') . '</span>' . $_themeIcons, 'quiet ico', null, ['id' => 'theme-toggle', 'data-theme-toggle' => true] + $_themeLabels) ?>
+            <?= ui_btn('<span class="sr" data-layout-label>' . t('nav.layout_toggle') . '</span>', 'quiet ico', 'wide', ['id' => 'layout-toggle', 'data-layout-toggle' => true, 'aria-pressed' => 'false'] + $_layoutLabels) ?>
+<?php if (Auth::check()): ?>
+            <form method="POST" action="logout.php" class="inline-form"><?= ui_hidden() ?><?= ui_btn(t('nav.logout'), 'quiet', 'out', ['type' => 'submit']) ?></form>
+<?php else: ?>
+            <?= ui_btn(t('nav.login'), '', 'in', ['href' => 'login.php']) ?>
+<?php endif; ?>
         </div>
-
-        <!-- Mobile menu toggle -->
-        <button type="button" class="header-menu-toggle" id="header-menu-toggle"
-            aria-label="<?= htmlspecialchars(t('nav.menu')) ?>" aria-expanded="false" aria-controls="header-mobile-menu">
-            <span class="hamburger-line"></span>
-            <span class="hamburger-line"></span>
-            <span class="hamburger-line"></span>
-        </button>
-    </div>
-
-    <!-- Mobile menu overlay -->
-    <div class="header-mobile-menu" id="header-mobile-menu">
-        <div class="mobile-nav-links">
-            <a href="index.php" class="mobile-nav-link <?= $_headerActivePage === 'rates' ? 'active' : '' ?>">
-                <span class="mobile-nav-icon">📊</span> <?= t('nav.rates') ?>
-            </a>
-            <a href="portfolio.php" class="mobile-nav-link <?= $_headerActivePage === 'portfolio' ? 'active' : '' ?>">
-                <span class="mobile-nav-icon">💼</span> <?= t('nav.portfolio') ?>
-            </a>
-            <?php if ($_isAdmin): ?>
-                <a href="observability.php" class="mobile-nav-link <?= $_headerActivePage === 'observability' ? 'active' : '' ?>">
-                    <span class="mobile-nav-icon">🔍</span> <?= t('observability.title') ?>
-                </a>
-                <a href="openrouter.php" class="mobile-nav-link <?= $_headerActivePage === 'openrouter' ? 'active' : '' ?>">
-                    <span class="mobile-nav-icon">🤖</span> AI
-                </a>
-                <a href="leverage.php" class="mobile-nav-link <?= $_headerActivePage === 'leverage' ? 'active' : '' ?>">
-                    <span class="mobile-nav-icon">⚡</span> <?= t('nav.leverage') ?>
-                </a>
-                <a href="admin.php" class="mobile-nav-link <?= $_headerActivePage === 'admin' ? 'active' : '' ?>">
-                    <span class="mobile-nav-icon">⚙️</span> <?= t('admin.title') ?>
-                </a>
-            <?php endif; ?>
-        </div>
-        <div class="mobile-nav-footer">
-            <div class="mobile-lang-row">
-                <?php foreach ($availableLocales as $locale): ?>
-                    <a href="<?= htmlspecialchars(buildLocaleUrl($locale)) ?>"
-                        class="mobile-lang-btn <?= $currentLocale === $locale ? 'active' : '' ?>"
-                        lang="<?= htmlspecialchars($locale) ?>"><?= strtoupper($locale) ?></a>
-                <?php endforeach; ?>
-            </div>
-            <div class="mobile-actions-row">
-                <button type="button" id="theme-toggle-mobile" class="mobile-action-btn"
-                    data-label-light="<?= htmlspecialchars(t('theme.switch_to_light')) ?>"
-                    data-label-dark="<?= htmlspecialchars(t('theme.switch_to_dark')) ?>">
-                    <span class="theme-icon">🌙</span> <?= t('nav.theme_toggle') ?>
-                </button>
-                <button type="button" id="layout-toggle-mobile" class="mobile-action-btn"
-                    aria-pressed="false"
-                    aria-label="<?= htmlspecialchars(t('nav.layout_toggle')) ?>"
-                    data-label-expand="<?= htmlspecialchars(t('layout.switch_to_fullwidth')) ?>"
-                    data-label-collapse="<?= htmlspecialchars(t('layout.switch_to_normal')) ?>">
-                    <span class="layout-icon">&#x229E;</span> <?= t('nav.layout_toggle') ?>
-                </button>
-                <?php if (Auth::check()): ?>
-                    <form method="POST" action="logout.php" style="display:inline">
-                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken()) ?>">
-                        <button type="submit" class="mobile-action-btn mobile-action-btn--danger">
-                            <?= t('nav.logout') ?>
-                        </button>
-                    </form>
-                <?php else: ?>
-                    <a href="login.php" class="mobile-action-btn"><?= t('nav.login') ?></a>
-                <?php endif; ?>
-            </div>
-        </div>
+        <button type="button" class="btn quiet ico menu-btn" data-menu="menu" aria-expanded="false" aria-controls="menu" aria-label="<?= ui_e(t('nav.menu')) ?>"><?= ui_icon('menu', 'i-menu') . ui_icon('x', 'i-x') ?></button>
     </div>
 </header>
-<script nonce="<?= getCspNonce() ?>">
-(function () {
-    // Mobile menu toggle
-    var btn = document.getElementById('header-menu-toggle');
-    var menu = document.getElementById('header-mobile-menu');
-    if (!btn || !menu) return;
-    btn.addEventListener('click', function () {
-        var expanded = btn.getAttribute('aria-expanded') === 'true';
-        btn.setAttribute('aria-expanded', String(!expanded));
-        menu.classList.toggle('open');
-        btn.classList.toggle('open');
-        document.body.classList.toggle('menu-open');
-    });
-
-    // Language dropdown
-    var langTrigger = document.getElementById('header-lang-trigger');
-    var langMenu = document.getElementById('header-lang-menu');
-    var langDropdown = document.getElementById('header-lang-dropdown');
-    if (langTrigger && langMenu) {
-        langTrigger.addEventListener('click', function (e) {
-            e.stopPropagation();
-            var open = langDropdown.classList.toggle('open');
-            langTrigger.setAttribute('aria-expanded', String(open));
-        });
-        document.addEventListener('click', function (e) {
-            if (!langDropdown.contains(e.target)) {
-                langDropdown.classList.remove('open');
-                langTrigger.setAttribute('aria-expanded', 'false');
-            }
-        });
-    }
-
-    // Sync mobile theme toggle with desktop
-    var mobileThemeBtn = document.getElementById('theme-toggle-mobile');
-    if (mobileThemeBtn) {
-        mobileThemeBtn.addEventListener('click', function () {
-            var desktopBtn = document.getElementById('theme-toggle');
-            if (desktopBtn) desktopBtn.click();
-        });
-    }
-})();
-</script>
+<div class="sheet" id="menu" hidden>
+<?php foreach ($_nav as $key => [$href, $icon, $label]): ?>
+    <a class="go" href="<?= $href ?>"<?= $_current($key) ?>><?= ui_icon($icon) . $label ?></a>
+<?php endforeach; ?>
+    <div class="grp" role="group" aria-label="<?= ui_e(t('nav.language')) ?>">
+<?php foreach ($_locales as $locale): ?>
+        <a class="pill" href="<?= ui_e(buildLocaleUrl($locale)) ?>" lang="<?= ui_e($locale) ?>" aria-label="<?= ui_e($_localeName($locale)) ?>"<?= $currentLocale === $locale ? ' aria-current="true"' : '' ?>><?= strtoupper($locale) ?></a>
+<?php endforeach; ?>
+    </div>
+    <div class="grp">
+        <?= ui_btn($_themeIcons . '<span data-theme-label>' . t('nav.theme_toggle') . '</span>', '', null, ['data-theme-toggle' => true] + $_themeLabels) ?>
+        <?= ui_btn('<span data-layout-label>' . t('nav.layout_toggle') . '</span>', '', 'wide', ['data-layout-toggle' => true, 'aria-pressed' => 'false'] + $_layoutLabels) ?>
+<?php if (Auth::check()): ?>
+        <form method="POST" action="logout.php" class="inline-form"><?= ui_hidden() ?><?= ui_btn(t('nav.logout'), 'danger', 'out', ['type' => 'submit']) ?></form>
+<?php else: ?>
+        <?= ui_btn(t('nav.login'), '', 'in', ['href' => 'login.php']) ?>
+<?php endif; ?>
+    </div>
+</div>
 <script src="<?= assetUrl('assets/js/theme.js') ?>" defer></script>
 <script src="<?= assetUrl('assets/js/layout.js') ?>" defer></script>
+<script src="<?= assetUrl('assets/js/ui.js') ?>" defer></script>
 <script src="<?= assetUrl('assets/js/actions.js') ?>" defer></script>

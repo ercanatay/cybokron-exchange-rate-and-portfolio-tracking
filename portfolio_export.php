@@ -44,7 +44,7 @@ fputcsv($out, [
     t('csv.value_try'),
     t('csv.pl_percent'),
     t('csv.notes'),
-]);
+], escape: '\\');
 
 // Sanitize cell value to prevent CSV formula injection
 function csvSafe(string $val): string {
@@ -80,7 +80,7 @@ foreach ($items as $item) {
         $item['value_try'] ?? '',
         $item['profit_percent'] ?? '',
         csvSafe((string) ($item['notes'] ?? '')),
-    ]);
+    ], escape: '\\');
 }
 
 fclose($out);

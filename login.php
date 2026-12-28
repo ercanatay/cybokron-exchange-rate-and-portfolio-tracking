@@ -5,6 +5,7 @@
  */
 
 require_once __DIR__ . '/includes/helpers.php';
+require_once __DIR__ . '/includes/ui.php';
 cybokron_init();
 applySecurityHeaders();
 ensureWebSessionStarted();
@@ -51,56 +52,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$currentLocale = getAppLocale();
-?>
-<!DOCTYPE html>
-<html lang="<?= htmlspecialchars($currentLocale) ?>">
+$turnstile = defined('TURNSTILE_ENABLED') && TURNSTILE_ENABLED;
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= t('auth.login_title') ?> — <?= APP_NAME ?></title>
-<?= renderSeoMeta([
-    'title' => t('auth.login_title') . ' — ' . APP_NAME,
+ui_page_start([
+    'title' => t('auth.login_title'),
     'description' => t('seo.login_description'),
     'page' => 'login.php',
-]) ?>
-    <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
-    <?php if (defined('TURNSTILE_ENABLED') && TURNSTILE_ENABLED): ?>
-    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-    <?php endif; ?>
-</head>
-
-<body>
-    <main class="container login-container">
-        <h1><?= t('auth.login_title') ?></h1>
-        <?php if ($error): ?>
-            <div class="alert alert-error"><?= htmlspecialchars($error) ?></div>
-        <?php endif; ?>
-        <form method="POST" class="portfolio-form">
-            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken()) ?>">
-            <div class="form-group">
-                <label for="username"><?= t('auth.username') ?></label>
-                <input type="text" name="username" id="username" required autofocus autocomplete="username">
-            </div>
-            <div class="form-group">
-                <label for="password"><?= t('auth.password') ?></label>
-                <input type="password" name="password" id="password" required autocomplete="current-password">
-            </div>
-            <div class="form-group remember-me">
-                <label>
-                    <input type="checkbox" name="remember" value="1">
-                    <?= t('auth.remember_me') ?>
-                </label>
-            </div>
-            <?php if (defined('TURNSTILE_ENABLED') && TURNSTILE_ENABLED): ?>
-            <div class="cf-turnstile" data-sitekey="<?= htmlspecialchars(TURNSTILE_SITE_KEY) ?>" data-theme="auto"></div>
-            <?php endif; ?>
-            <button type="submit" class="btn btn-primary"><?= t('auth.login') ?></button>
-        </form>
-        <p class="login-back-link"><a href="index.php"><?= t('auth.back') ?></a></p>
-    </main>
-</body>
-
-</html>
+    'css' => ['login'],
+    'head' => $turnstile ? '    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : '',
+]);
+?>
+        <div class="cols c2 login">
+            <section class="stack" style="gap:24px">
+                <h1><?= t('auth.hero_title') ?></h1>
+                <p class="muted login-text"><?= t('auth.hero_text') ?></p>
+                <div>
+                    <?= ui_axis(100000, 92000, 118000) ?>
+                    <p class="s muted"><?= t('auth.hero_sample') ?></p>
+                </div>
+            </section>
+            <section class="panel">
+                <div class="ph"><h2><?= t('auth.login_title') ?></h2></div>
+                <div class="pb">
+                    <?= $error !== '' ? ui_note(ui_e($error), 'loss') : '' ?>
+                    <form method="POST" class="stack">
+                        <?= ui_hidden() ?>
+                        <?= ui_input(t('auth.username'), ['name' => 'username', 'id' => 'username', 'required' => true, 'autofocus' => true, 'autocomplete' => 'username', 'value' => (string) ($_POST['username'] ?? '')]) ?>
+                        <?= ui_input(t('auth.password'), ['type' => 'password', 'name' => 'password', 'id' => 'password', 'required' => true, 'autocomplete' => 'current-password']) ?>
+                        <?= ui_check(t('auth.remember_me'), !empty($_POST['remember']), ['name' => 'remember', 'value' => '1']) ?>
+<?php if ($turnstile): ?>
+                        <div class="cf-turnstile" data-sitekey="<?= ui_e(TURNSTILE_SITE_KEY) ?>" data-theme="auto"></div>
+<?php endif; ?>
+                        <?= ui_btn(t('auth.login'), 'pri', null, ['type' => 'submit']) ?>
+                    </form>
+                    <a class="login-back" href="index.php"><?= t('auth.back') ?></a>
+                </div>
+            </section>
+        </div>
+<?php
+ui_page_end();
