@@ -1,0 +1,67 @@
+.goal-filter{display:grid;gap:12px}
+.goal-filter .f{min-width:0}
+.goal-list{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.goal-top{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 8px;align-items:start;padding:12px 8px 0 8px}
+.goal-top h2{padding-top:10px;overflow-wrap:anywhere}
+.goal-act{display:flex;gap:0}
+.goal-meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:0 8px;color:var(--muted);font-size:15px}
+.goal-fav svg.i{fill:currentColor}
+.goal-body{display:grid;gap:20px;grid-template-columns:minmax(0,1fr);padding:16px}
+.goal-prog{display:grid;gap:10px;align-content:start;min-width:0}
+.goal-fig{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:6px 16px}
+.goal-fig .k{display:block;font-size:14px;color:var(--muted)}
+.goal-fig .v{font-size:26px;font-weight:600;line-height:32px;color:var(--ink)}
+.goal-fig .v.loss{color:var(--loss)}
+.goal-fig .g{font-size:18px;font-weight:600;line-height:32px;color:var(--ink)}
+.goal-fig .e{text-align:right;margin-left:auto}
+.goal-prog .bar{height:14px}
+.goal-ends{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--muted)}
+.goal-dep{border-top:1px solid var(--line);padding-top:16px;display:grid;gap:6px;align-content:start;min-width:0}
+.goal-dep h3{font-size:15px}
+.goal-dep .kv>div{padding:6px 0;border-bottom:0}
+.goal-foot{border-top:1px solid var(--line);padding:12px 16px 16px;display:grid;gap:14px}
+.goal-src{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
+.goal-src .badge{white-space:normal}
+.goal-types{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.goal-type{align-items:start;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
+.goal-type:has(input:checked){border-color:var(--accent);background:var(--tint)}
+.goal-type input{margin-top:2px}
+.goal-type small{display:block;font-size:14px;line-height:1.4;color:var(--muted)}
+.goal-type:has(input:checked) small{color:var(--text)}
+.app .goal-legend{font-size:15px;margin-bottom:8px}
+.goal-dep-one{font-size:20px;font-weight:600;color:var(--ink)}
+.goal-dep .strong.loss{color:var(--loss)}.goal-dep .strong.gain{color:var(--gain)}
+.goal-rows{display:grid;border:1px solid var(--line);border-radius:8px}
+.goal-rows li{display:flex;align-items:center;gap:10px;padding:4px 4px 4px 12px;border-bottom:1px solid var(--line)}
+.goal-rows li:last-child{border-bottom:0}
+.goal-rows li>span{min-width:0;margin-right:auto}
+.goal-rows li svg.i{flex:none;color:var(--muted)}
+.goal-rows small{display:block;font-size:14px;color:var(--muted);line-height:1.35}
+.goal-add{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.goal-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;justify-self:start}
+.goal-back svg.i{transform:rotate(180deg)}
+.goal-save{display:flex;flex-wrap:wrap;gap:8px}
+.goal-save .btn.pri{flex:1 1 auto}
+@container (min-width:720px){
+.goal-filter{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.goal-filter .f{width:200px}
+.goal-top{grid-template-columns:44px minmax(0,1fr) auto;padding:12px 12px 0}
+.goal-body{padding:16px 20px 20px;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:32px}
+.goal-dep{border-top:0;padding-top:0;border-left:1px solid var(--line);padding-left:32px}
+.goal-foot{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:12px 20px}
+.goal-src{flex:1 1 280px}
+.goal-foot .f{grid-template-columns:auto 170px;align-items:center;gap:10px}
+.goal-filter .row{min-height:44px}
+.goal-types{grid-template-columns:repeat(2,minmax(0,1fr))}
+.goal-type:last-child{grid-column:1/-1}
+.goal-add{grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;align-items:end}
+.goal-save .btn.pri{flex:0 0 auto}
+}
+@container (min-width:1100px){
+.goal-body{grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:40px}
+.goal-dep{padding-left:40px}
+}
+.goal-narrow .goal-body{grid-template-columns:minmax(0,1fr);gap:16px}
+.goal-narrow .goal-dep{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:16px}
+.goal-body.goal-one{grid-template-columns:minmax(0,1fr)}
+@container (min-width:1100px){.goal-new{max-width:920px}}

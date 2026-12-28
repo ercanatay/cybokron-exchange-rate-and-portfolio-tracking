@@ -967,7 +967,7 @@ class LeverageEngine
         $buyThreshold = (float) ($data['buy_threshold'] ?? -15.00);
         $sellThreshold = (float) ($data['sell_threshold'] ?? 30.00);
         $referencePrice = (float) ($data['reference_price'] ?? 0);
-        $aiEnabled = isset($data['ai_enabled']) ? 1 : 0;
+        $aiEnabled = !empty($data['ai_enabled']) ? 1 : 0;
         $strategyContext = self::sanitizeStrategyContext($data['strategy_context'] ?? '');
 
         // New fields: trailing stop & weak thresholds

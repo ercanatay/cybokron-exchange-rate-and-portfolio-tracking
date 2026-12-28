@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.0] - 2026-12-28
+
+### Changed
+- **New interface on every page**, for phone, tablet and desktop, in light and dark. One stylesheet (`assets/css/invest.css`) with self-hosted IBM Plex fonts replaces the six old ones; page rules live in `assets/css/v/`.
+- **Portfolio has its own views:** Overview, Purchases, Goals and Groups (`portfolio.php?view=…`), plus separate purchase and goal forms. Old links with filters or `?edit=` still open the right view.
+- **Admin has sections** (`admin.php?section=…`) and leverage has a history view (`leverage.php?view=history`).
+- Markup comes from shared components in `includes/ui.php` and `includes/views/`. Dialogs are native `<dialog>` elements and confirmations use one shared dialog.
+- New texts are available in all five languages.
+
+### Fixed
+- The rate history chart ran backwards and mixed all banks in one line. It now shows one named bank.
+- Editing only the sources of a goal failed; goal errors were always in English.
+- Unticking a tag while editing a purchase did not remove it.
+- A leverage rule created with AI switched off was saved with AI on.
+- A backtest ending today was refused as a future date.
+- An empty annual inflation rate was saved as 0.
+- A second reorder in Admin, or a second repair, was refused because the security token had already been used.
+- CSV export no longer prints PHP deprecation notices into the file on PHP 8.4.
+- `index.php?bank[]=x` no longer causes a server error.
+
 ## [1.15.1] - 2026-10-09
 
 ### Security

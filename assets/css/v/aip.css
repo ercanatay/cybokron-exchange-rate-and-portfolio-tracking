@@ -1,0 +1,3 @@
+.aip-wrap{overflow-wrap:anywhere}.aip-end{justify-content:flex-end}.aip-cell{display:block}.aip-chg{margin-top:6px}
+/* the last visible row sits on the footer's own border */
+#aip-logs tr:has(+ tr[hidden]),#aip-logs tr:has(+ tr[hidden])>*{border-bottom:0}

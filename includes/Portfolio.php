@@ -1374,10 +1374,13 @@ class Portfolio
         [$ownerWhere, $ownerParams] = self::goalOwnerScope();
         $params = [$name, $targetValue, $targetType, $targetCurrency, $bankSlug, $percentDateMode, $percentDateStart, $percentDateEnd, $targetType === 'percent' ? $percentPeriodMonths : null, $goalDeadline, $depositRate, $id];
 
-        return Database::execute(
+        // MySQL counts an unchanged row as 0, so existence decides, not the row count
+        Database::execute(
             'UPDATE portfolio_goals SET name = ?, target_value = ?, target_type = ?, target_currency = ?, bank_slug = ?, percent_date_mode = ?, percent_date_start = ?, percent_date_end = ?, percent_period_months = ?, goal_deadline = ?, deposit_rate = ? WHERE id = ?' . $ownerWhere,
             array_merge($params, $ownerParams)
-        ) > 0;
+        );
+
+        return self::getGoal($id) !== null;
     }
 
     /**

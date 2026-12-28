@@ -1,122 +1,152 @@
 /**
- * Cybokron — Rate History Chart
+ * Cybokron — rate history chart on the home page.
  */
 (function () {
     'use strict';
 
+    const area = document.getElementById('rate-chart-area');
     const canvas = document.getElementById('rate-chart');
-    if (!canvas || typeof Chart === 'undefined') return;
+    const currencyEl = document.getElementById('chart-currency');
+    const daysEl = document.getElementById('chart-days');
+    if (!area || !canvas || !currencyEl || !daysEl) return;
 
-    const appLocale = (document.documentElement.lang || 'tr').toLowerCase();
-    const numberLocale = appLocale === 'tr' ? 'tr-TR' : 'en-US';
+    const PAGE_SIZE = 5000; // api.php maximum
+    const MAX_PAGES = 4;
+    const numberLocale = (document.documentElement.lang || 'tr').toLowerCase() === 'tr' ? 'tr-TR' : 'en-US';
+    let chart = null;
+    let request = 0;
 
-    let chartInstance = null;
-
-    async function fetchHistory(currency, days) {
-        const url = `api.php?action=history&currency=${encodeURIComponent(currency)}&days=${days}&limit=500`;
-        const res = await fetch(url, { cache: 'no-store' });
-        const json = await res.json();
-        if (json.status !== 'ok' || !Array.isArray(json.data)) return [];
-        return json.data;
+    function show(state) {
+        area.querySelectorAll('[data-chart]').forEach((el) => { el.hidden = el.dataset.chart !== state; });
+        area.removeAttribute('aria-busy');
     }
 
-    function formatDate(dateStr) {
-        return new Intl.DateTimeFormat(numberLocale, {
-            month: 'short',
-            day: 'numeric',
-        }).format(new Date(dateStr));
+    async function fetchHistory(currency, days, bank) {
+        let rows = [];
+        let before = '';
+        for (let page = 0; page < MAX_PAGES; page++) {
+            const query = new URLSearchParams({ action: 'history', currency, days, bank, limit: PAGE_SIZE });
+            if (before) query.set('before', before);
+            const response = await fetch(`api.php?${query}`, { cache: 'no-store' });
+            const json = await response.json();
+            if (!response.ok || json.status !== 'ok' || !Array.isArray(json.data)) throw new Error(json.message || `HTTP ${response.status}`);
+            rows = json.data.concat(rows); // each page is oldest first
+            before = json.next_before;
+            if (!before) break;
+        }
+        return rows;
     }
 
-    function renderChart(currency, days, data) {
-        const sorted = [...data].reverse();
-        const labels = sorted.map((r) => formatDate(r.scraped_at));
-        const buyData = sorted.map((r) => parseFloat(r.buy_rate));
-        const sellData = sorted.map((r) => parseFloat(r.sell_rate));
+    /** Last record of each day; a week keeps every record. */
+    function reduce(rows, days) {
+        if (days < 30) return rows;
+        const byDay = new Map();
+        rows.forEach((row) => byDay.set(row.scraped_at.slice(0, 10), row));
+        return byDay.size > 1 ? [...byDay.values()] : rows;
+    }
 
-        const chartColor = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || '#3b82f6';
-        const chartColorMuted = getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim() || '#8b8fa3';
+    function color(name) {
+        return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
 
-        const config = {
+    function number(value, decimals) {
+        return new Intl.NumberFormat(numberLocale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(value);
+    }
+
+    function applyColors() {
+        const [buy, sell] = chart.data.datasets;
+        buy.borderColor = buy.backgroundColor = color('--accent');
+        sell.borderColor = sell.backgroundColor = color('--muted');
+        const { x, y } = chart.options.scales;
+        x.ticks.color = y.ticks.color = color('--muted');
+        y.grid.color = color('--line');
+        Object.assign(chart.options.plugins.tooltip, {
+            backgroundColor: color('--raise'), borderColor: color('--line'), titleColor: color('--ink'), bodyColor: color('--text'),
+        });
+        chart.update('none');
+    }
+
+    /** First and last date plus two between them. */
+    function fourTicks(axis) {
+        const last = axis.chart.data.labels.length - 1;
+        axis.ticks = [...new Set([0, last / 3, (2 * last) / 3, last].map(Math.round))].map((value) => ({ value }));
+    }
+
+    function createChart() {
+        const font = { family: getComputedStyle(document.body).fontFamily, size: 14 };
+        const line = { borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 4, pointHitRadius: 12, tension: 0, fill: false };
+        return new window.Chart(canvas, {
             type: 'line',
             data: {
-                labels,
+                labels: [],
                 datasets: [
-                    {
-                        label: canvas.getAttribute('data-label-buy') || 'Buy',
-                        data: buyData,
-                        borderColor: chartColor,
-                        backgroundColor: chartColor + '20',
-                        fill: true,
-                        tension: 0.2,
-                    },
-                    {
-                        label: canvas.getAttribute('data-label-sell') || 'Sell',
-                        data: sellData,
-                        borderColor: chartColorMuted,
-                        backgroundColor: chartColorMuted + '20',
-                        fill: true,
-                        tension: 0.2,
-                    },
+                    { ...line, label: canvas.dataset.labelBuy, data: [] },
+                    { ...line, label: canvas.dataset.labelSell, data: [], borderDash: [6, 5] },
                 ],
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                animation: false,
                 interaction: { intersect: false, mode: 'index' },
                 plugins: {
-                    legend: { position: 'top' },
+                    legend: { display: false },
+                    tooltip: {
+                        borderWidth: 1, padding: 10, titleFont: font, bodyFont: font, displayColors: false,
+                        callbacks: { label: (item) => `${item.dataset.label}: ${number(item.parsed.y, 4)}` },
+                    },
                 },
                 scales: {
-                    x: {
-                        ticks: {
-                            color: chartColorMuted,
-                            maxTicksLimit: 10,
-                        },
-                        grid: { color: chartColorMuted + '40' },
-                    },
-                    y: {
-                        ticks: {
-                            color: chartColorMuted,
-                            callback: (v) => new Intl.NumberFormat(numberLocale, {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 4,
-                            }).format(v),
-                        },
-                        grid: { color: chartColorMuted + '40' },
-                    },
+                    x: { grid: { display: false }, border: { display: false }, ticks: { font, autoSkip: false, maxRotation: 0, align: 'inner' }, afterBuildTicks: fourTicks },
+                    y: { grace: '12%', border: { display: false }, grid: { drawTicks: false }, ticks: { font, count: 5, padding: 10, callback: (v) => number(v, Math.abs(v) < 10 ? 4 : 2) } },
                 },
             },
-        };
+        });
+    }
 
-        if (chartInstance) {
-            chartInstance.data = config.data;
-            chartInstance.options = config.options;
-            chartInstance.update();
-        } else {
-            chartInstance = new Chart(canvas, config);
-        }
+    function render(rows, days) {
+        const sides = { buy: rows.map((r) => parseFloat(r.buy_rate)), sell: rows.map((r) => parseFloat(r.sell_rate)) };
+        const format = new Intl.DateTimeFormat(numberLocale, { month: 'short', day: 'numeric', ...(days > 180 ? { year: '2-digit' } : {}) });
+
+        // The canvas needs its real size before the first draw.
+        show('ready');
+        Object.entries(sides).forEach(([side, values]) => {
+            area.querySelector(`[data-last="${side}"]`).textContent = number(values[values.length - 1], 4);
+        });
+        area.querySelector('[data-chart-bank]').textContent = currencyEl.selectedOptions[0].dataset.bankName;
+        chart ??= createChart();
+        chart.data.labels = rows.map((r) => format.format(new Date(r.scraped_at.replace(' ', 'T'))));
+        chart.data.datasets[0].data = sides.buy;
+        chart.data.datasets[1].data = sides.sell;
+        applyColors();
     }
 
     async function loadChart() {
-        const currency = document.getElementById('chart-currency')?.value || 'USD';
-        const days = parseInt(document.getElementById('chart-days')?.value || '30', 10);
-        const data = await fetchHistory(currency, days);
-        if (data.length) {
-            renderChart(currency, days, data);
+        const mine = ++request;
+        const days = parseInt(daysEl.value, 10);
+        if (area.querySelector('[data-chart="ready"]').hidden) {
+            area.querySelector('[data-chart="loading"] p').textContent = `${currencyEl.value}, ${daysEl.selectedOptions[0].textContent.trim()}`;
+            show('loading');
         } else {
-            if (chartInstance) {
-                chartInstance.data.labels = [];
-                chartInstance.data.datasets[0].data = [];
-                chartInstance.data.datasets[1].data = [];
-                chartInstance.update();
-            }
+            area.setAttribute('aria-busy', 'true'); // keep the old line until the new one is here
+        }
+        try {
+            if (typeof window.Chart === 'undefined') throw new Error('Chart library missing');
+            const rows = await fetchHistory(currencyEl.value, days, currencyEl.selectedOptions[0].dataset.bank);
+            if (mine !== request) return;
+            if (rows.length) render(reduce(rows, days), days);
+            else show('none');
+        } catch (error) {
+            if (mine !== request) return;
+            console.error('[Cybokron] Rate history failed:', error);
+            show('failed');
         }
     }
 
-    const currencySelect = document.getElementById('chart-currency');
-    const daysSelect = document.getElementById('chart-days');
-    if (currencySelect) currencySelect.addEventListener('change', loadChart);
-    if (daysSelect) daysSelect.addEventListener('change', loadChart);
+    currencyEl.addEventListener('change', loadChart);
+    daysEl.addEventListener('change', loadChart);
+    document.getElementById('chart-retry').addEventListener('click', loadChart);
+    document.addEventListener('cybokron:theme', () => { if (chart) applyColors(); });
 
     loadChart();
 })();

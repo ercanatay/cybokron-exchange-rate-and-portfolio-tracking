@@ -5,6 +5,7 @@
  */
 
 require_once __DIR__ . '/includes/helpers.php';
+require_once __DIR__ . '/includes/ui.php';
 cybokron_init();
 applySecurityHeaders();
 ensureWebSessionStarted();
@@ -168,255 +169,157 @@ $changeLogs = Database::query("
 $currentLocale = getAppLocale();
 $csrfToken = getCsrfToken();
 $version = getAppVersion();
-?>
-<!DOCTYPE html>
-<html lang="<?= htmlspecialchars($currentLocale) ?>" data-layout-default="<?= isFullwidthDefault() ? 'fullwidth' : 'normal' ?>">
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= t('openrouter.title') ?> — <?= APP_NAME ?></title>
-<?= renderSeoMeta([
-    'title' => t('openrouter.title') . ' — ' . APP_NAME,
+ui_page_start([
+    'title' => t('openrouter.title'),
     'description' => t('seo.openrouter_description'),
     'page' => 'openrouter.php',
-]) ?>
-    <script nonce="<?= htmlspecialchars(getCspNonce()) ?>">(function(){try{var t=localStorage.getItem('cybokron_theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t)}else if(window.matchMedia('(prefers-color-scheme:light)').matches){document.documentElement.setAttribute('data-theme','light')}}catch(e){}})();</script>
-    <script nonce="<?= htmlspecialchars(getCspNonce()) ?>">(function(){try{var l=localStorage.getItem('cybokron_layout');if(l!=='fullwidth'&&l!=='normal'){l=document.documentElement.getAttribute('data-layout-default')||'normal'}document.documentElement.setAttribute('data-layout',l)}catch(e){}})();</script>
-    <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
-    <link rel="stylesheet" href="assets/css/openrouter.css?v=<?= filemtime(__DIR__ . '/assets/css/openrouter.css') ?>">
-</head>
+    'active' => 'openrouter',
+    'css' => ['aip'],
+]);
 
-<body>
-    <?php $activePage = 'openrouter';
-    include __DIR__ . '/includes/header.php'; ?>
+$aipMs = static fn(int $ms): string => '<span class="num">' . formatNumberLocalized($ms, 0) . ' ms</span>';
+$aipAgo = static function (int $ts): string {
+    $minutes = max(1, intdiv(time() - $ts, 60));
+    if ($minutes < 60) {
+        return t('openrouter.ago_minutes', ['n' => $minutes]);
+    }
+    $hours = intdiv($minutes, 60);
+    if ($hours < 24) {
+        return $hours === 1 ? t('openrouter.ago_hour') : t('openrouter.ago_hours', ['n' => $hours]);
+    }
+    $days = intdiv($hours, 24);
 
-    <main id="main-content" class="container">
-        <?php if ($message): ?>
-            <div class="or-alert or-alert-<?= $messageType ?>" role="<?= $messageType === 'error' ? 'alert' : 'status' ?>">
-                <?= htmlspecialchars($message) ?>
-            </div>
-        <?php endif; ?>
+    return $days === 1 ? t('openrouter.ago_day') : t('openrouter.ago_days', ['n' => $days]);
+};
 
-        <div class="or-grid">
+// ─── Connection ─────────────────────────────────────────────────────────
 
-            <!-- Row 1: Connection Status + Model Management -->
-            <div class="row-2">
-                <!-- Connection Status -->
-                <div class="or-card">
-                    <div class="or-card-header">
-                        <div class="or-card-header-left">
-                            <div class="or-card-icon connection">🔗</div>
-                            <div>
-                                <h2><?= t('openrouter.connection_status') ?></h2>
-                                <p><?= t('openrouter.config_summary') ?></p>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="or-card-body">
-                        <div class="or-status-row">
-                            <span class="or-status-label"><?= t('openrouter.key_status') ?></span>
-                            <span class="or-status-value">
-                                <span class="or-dot <?= $apiKeySet ? 'green' : 'red' ?>"></span>
-                                <?php if ($apiKeySet): ?>
-                                    <?= t('openrouter.key_set') ?>
-                                    <code style="font-size: 0.75rem; color: var(--text-muted);"><?= htmlspecialchars($apiKeyLast4) ?></code>
-                                <?php else: ?>
-                                    <?= t('openrouter.key_not_set') ?>
-                                <?php endif; ?>
-                            </span>
-                        </div>
-                        <div class="or-status-row">
-                            <span class="or-status-label"><?= t('openrouter.model_active') ?></span>
-                            <span class="or-status-value">
-                                <code style="font-size: 0.8rem;"><?= htmlspecialchars($activeModel) ?></code>
-                            </span>
-                        </div>
-                        <div class="or-status-row">
-                            <span class="or-status-label">AI Repair</span>
-                            <span class="or-status-value">
-                                <span class="or-badge <?= $repairEnabled ? 'or-badge-success' : 'or-badge-danger' ?>">
-                                    <?= $repairEnabled ? t('openrouter.enabled') : t('openrouter.disabled') ?>
-                                </span>
-                            </span>
-                        </div>
-                        <div class="or-status-row">
-                            <span class="or-status-label">Cooldown</span>
-                            <span class="or-status-value"><?= gmdate('H:i:s', $cooldownSeconds) ?></span>
-                        </div>
+$aipKey = $apiKeySet
+    ? '<span class="row aip-end">' . ui_badge(t('openrouter.key_set'), 'gain', 'check') . '<span class="code"><span class="sr">' . t('openrouter.key_last_chars') . ': </span>••••' . ui_e(substr($apiKeyLast4, 3)) . '</span></span>'
+    : ui_badge(t('openrouter.key_not_set'), 'loss', 'alert');
 
-                        <!-- Test Connection -->
-                        <form method="POST" style="margin-top: 12px;">
-                            <input type="hidden" name="action" value="test_connection">
-                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
-                            <button type="submit" class="btn btn-primary" style="width: 100%;">
-                                🧪 <?= t('openrouter.test_connection') ?>
-                            </button>
-                        </form>
+$aipConnection = ui_kv([
+    [t('openrouter.key_status'), $aipKey],
+    [t('openrouter.ai_repair'), $repairEnabled ? ui_badge(t('openrouter.enabled'), 'gain', 'check') : ui_badge(t('openrouter.disabled'), 'loss', 'x')],
+    // Not gmdate(): it starts again from zero after 24 hours.
+    [t('openrouter.cooldown_length'), '<span class="num">' . sprintf('%02d:%02d:%02d', intdiv($cooldownSeconds, 3600), intdiv($cooldownSeconds, 60) % 60, $cooldownSeconds % 60) . '</span>'],
+]);
+if ($testResult !== null) {
+    $aipText = !$apiKeySet && !$testResult['success'] ? t('openrouter.test_no_key') : ui_e($testResult['message']);
+    $aipConnection .= ui_note(
+        '<b class="aip-wrap">' . $aipText . '</b>' . ($testResult['time'] > 0 ? '<br><span class="s">' . t('openrouter.response_time') . ': ' . $aipMs((int) $testResult['time']) . '</span>' : ''),
+        $testResult['success'] ? 'gain' : 'loss'
+    );
+}
+$aipConnection .= '<form method="POST" id="aip-test">' . ui_hidden(['action' => 'test_connection'])
+    . ui_btn(t('openrouter.test_connection'), '', 'refresh', ['type' => 'submit'])
+    . ui_btn(t('openrouter.testing'), '', 'clock', ['disabled' => true, 'aria-busy' => 'true', 'hidden' => true]) . '</form>';
 
-                        <?php if ($testResult !== null): ?>
-                            <div class="or-test-result <?= $testResult['success'] ? 'success' : 'error' ?>">
-                                <?= htmlspecialchars($testResult['message']) ?>
-                                <?php if ($testResult['time'] > 0): ?>
-                                    — <?= t('openrouter.response_time') ?>: <?= (int) $testResult['time'] ?> ms
-                                <?php endif; ?>
-                            </div>
-                        <?php endif; ?>
-                    </div>
-                </div>
+// ─── Model ──────────────────────────────────────────────────────────────
 
-                <!-- Model Management -->
-                <div class="or-card">
-                    <div class="or-card-header">
-                        <div class="or-card-header-left">
-                            <div class="or-card-icon model">🧠</div>
-                            <div>
-                                <h2><?= t('openrouter.model_change') ?></h2>
-                                <p><?= t('openrouter.model_default') ?>: <code><?= htmlspecialchars($configModel) ?></code></p>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="or-card-body">
-                        <div class="or-status-row" style="margin-bottom: 16px;">
-                            <span class="or-status-label"><?= t('openrouter.model_active') ?></span>
-                            <span class="or-status-value">
-                                <code style="font-size: 0.85rem; font-weight: 700;"><?= htmlspecialchars($activeModel) ?></code>
-                            </span>
-                        </div>
-                        <form method="POST" class="or-model-form">
-                            <input type="hidden" name="action" value="change_model">
-                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
-                            <div class="form-field">
-                                <label for="or-model"><?= t('openrouter.model_change') ?></label>
-                                <input type="text" id="or-model" name="model"
-                                    value="<?= htmlspecialchars($activeModel) ?>"
-                                    placeholder="<?= t('openrouter.model_placeholder') ?>"
-                                    pattern="[a-zA-Z0-9._\/\-]{3,120}" required>
-                            </div>
-                            <button type="submit" class="btn btn-primary"><?= t('openrouter.save') ?></button>
-                        </form>
-                    </div>
-                </div>
-            </div>
+$aipInvalid = $messageType === 'error';
+$aipTyped = $_POST['model'] ?? '';
+$aipModel = ($message !== '' && !$aipInvalid ? ui_flash($message, $messageType) : '')
+    . ui_kv([
+        [t('openrouter.model_active'), '<b class="code aip-wrap">' . ui_e($activeModel) . '</b>'],
+        [t('openrouter.model_default'), '<span class="code aip-wrap">' . ui_e($configModel) . '</span>'],
+    ])
+    . '<form method="POST" class="stack">' . ui_hidden(['action' => 'change_model'])
+    . ui_input(t('openrouter.model_new'), [
+        'id' => 'or-model',
+        'name' => 'model',
+        'value' => $aipInvalid && is_string($aipTyped) ? $aipTyped : $activeModel,
+        'placeholder' => t('openrouter.model_placeholder'),
+        'pattern' => '[a-zA-Z0-9._\/\-]{3,120}',
+        'maxlength' => 120,
+        'required' => true,
+        'autocomplete' => 'off',
+        'spellcheck' => 'false',
+        'autofocus' => $aipInvalid,
+    ], t('openrouter.model_rule'), $aipInvalid ? t('openrouter.model_invalid') . ' ' . t('openrouter.model_rule') : '')
+    . '<div>' . ui_btn(t('openrouter.save'), 'pri', null, ['type' => 'submit']) . '</div></form>';
 
-            <!-- AI Repair Statistics -->
-            <div class="or-card">
-                <div class="or-card-header">
-                    <div class="or-card-header-left">
-                        <div class="or-card-icon stats">📊</div>
-                        <div>
-                            <h2><?= t('openrouter.ai_repair_stats') ?></h2>
-                            <p><?= t('openrouter.config_summary') ?></p>
-                        </div>
-                    </div>
-                </div>
-                <div class="or-card-body">
-                    <?php if (empty($bankStats)): ?>
-                        <p style="color: var(--text-muted); font-size: 0.85rem;"><?= t('openrouter.no_logs') ?></p>
-                    <?php else: ?>
-                        <div class="or-stats-grid">
-                            <?php foreach ($bankStats as $bs): ?>
-                                <div class="or-stat-card">
-                                    <h3>🏦 <?= htmlspecialchars($bs['name']) ?></h3>
-                                    <div class="or-stat-row">
-                                        <span class="label"><?= t('openrouter.last_ai_call') ?></span>
-                                        <span class="value">
-                                            <?php if ($bs['has_data']): ?>
-                                                <?= formatDateTime(date('Y-m-d H:i:s', $bs['last_ai_ts'])) ?>
-                                            <?php else: ?>
-                                                <?= t('openrouter.never') ?>
-                                            <?php endif; ?>
-                                        </span>
-                                    </div>
-                                    <div class="or-stat-row">
-                                        <span class="label"><?= t('openrouter.rates_extracted') ?></span>
-                                        <span class="value"><?= $bs['last_ai_count'] ?></span>
-                                    </div>
-                                    <div class="or-stat-row">
-                                        <span class="label">Cooldown</span>
-                                        <span class="value">
-                                            <?php if ($bs['cooldown_active']): ?>
-                                                <span class="or-badge or-badge-warning"><?= t('openrouter.cooldown_active') ?></span>
-                                            <?php else: ?>
-                                                <span class="or-badge or-badge-muted"><?= t('openrouter.cooldown_inactive') ?></span>
-                                            <?php endif; ?>
-                                        </span>
-                                    </div>
-                                </div>
-                            <?php endforeach; ?>
-                        </div>
-                    <?php endif; ?>
-                </div>
-            </div>
+// ─── Repair statistics ──────────────────────────────────────────────────
 
-            <!-- Table Change Logs -->
-            <div class="or-card">
-                <div class="or-card-header">
-                    <div class="or-card-header-left">
-                        <div class="or-card-icon logs">📋</div>
-                        <div>
-                            <h2><?= t('openrouter.table_change_logs') ?></h2>
-                            <p>Son 30 scrape log kaydı</p>
-                        </div>
-                    </div>
-                </div>
-                <?php if (empty($changeLogs)): ?>
-                    <div class="or-card-body">
-                        <p style="color: var(--text-muted); font-size: 0.85rem;"><?= t('openrouter.no_logs') ?></p>
-                    </div>
-                <?php else: ?>
-                    <div class="table-responsive">
-                        <table class="or-log-table">
-                            <thead>
-                                <tr>
-                                    <th><?= t('openrouter.time') ?></th>
-                                    <th><?= t('openrouter.bank') ?></th>
-                                    <th><?= t('openrouter.status') ?></th>
-                                    <th><?= t('openrouter.rates_count') ?></th>
-                                    <th><?= t('openrouter.duration') ?></th>
-                                    <th><?= t('openrouter.message') ?></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php foreach ($changeLogs as $log): ?>
-                                    <tr class="<?= $log['table_changed'] ? 'highlight-row' : '' ?>">
-                                        <td style="white-space: nowrap;"><?= formatDateTime($log['created_at']) ?></td>
-                                        <td><?= htmlspecialchars($log['bank_name']) ?></td>
-                                        <td>
-                                            <?php
-                                            $statusClass = match ($log['status']) {
-                                                'success' => 'or-badge-success',
-                                                'warning' => 'or-badge-warning',
-                                                default => 'or-badge-danger',
-                                            };
-                                            ?>
-                                            <span class="or-badge <?= $statusClass ?>">
-                                                <?= htmlspecialchars($log['status']) ?>
-                                            </span>
-                                        </td>
-                                        <td><?= (int) $log['rates_count'] ?></td>
-                                        <td><?= $log['duration_ms'] !== null ? (int) $log['duration_ms'] . ' ms' : '—' ?></td>
-                                        <td class="message-cell">
-                                            <?= htmlspecialchars($log['message'] ?? '') ?>
-                                            <?= $log['table_changed'] ? ' ' . t('openrouter.table_changed') : '' ?>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                <?php endif; ?>
-            </div>
+$aipBanks = [];
+foreach ($bankStats as $bs) {
+    $aipWait = ui_badge(t('openrouter.cooldown_inactive'));
+    if ($bs['cooldown_active']) {
+        $aipEnd = $bs['last_ai_ts'] + $cooldownSeconds;
+        $aipWait = ui_badge(t('openrouter.cooldown_active'), 'warn', 'clock') . '<span class="sub">' . t('openrouter.cooldown_ends') . ' '
+            . (date('Y-m-d', $aipEnd) === date('Y-m-d') ? '<span class="num">' . date('H:i', $aipEnd) . '</span>' : ui_datetime(date('Y-m-d H:i:s', $aipEnd))) . '</span>';
+    }
+    $aipBanks[] = [
+        '<span class="hi aip-wrap">' . ui_e($bs['name']) . '</span>',
+        $bs['has_data']
+            ? '<span class="aip-cell">' . ui_datetime(date('Y-m-d H:i:s', $bs['last_ai_ts'])) . '<span class="sub">' . $aipAgo($bs['last_ai_ts']) . '</span></span>'
+            : t('openrouter.never'),
+        ui_num($bs['last_ai_count'], 0),
+        '<span class="aip-cell">' . $aipWait . '</span>',
+    ];
+}
+$aipHow = t('openrouter.repair_how');
+if ($cooldownSeconds > 0) {
+    $aipHow .= ' ' . ($cooldownSeconds % 3600 === 0 && $cooldownSeconds > 3600
+        ? t('openrouter.repair_wait_hours', ['n' => intdiv($cooldownSeconds, 3600)])
+        : t('openrouter.repair_wait_minutes', ['n' => (int) ceil($cooldownSeconds / 60)]));
+}
 
-        </div><!-- /or-grid -->
-    </main>
+// ─── Logs ───────────────────────────────────────────────────────────────
 
-    <footer class="footer">
-        <div class="container">
-            <p>Cybokron v<?= htmlspecialchars($version) ?> | <a href="admin.php"><?= t('admin.title') ?></a> | <a href="observability.php"><?= t('observability.title') ?></a></p>
+$aipFirst = 7;
+$aipTotal = count($changeLogs);
+$aipLogs = [];
+foreach ($changeLogs as $log) {
+    $aipStatus = match ($log['status']) {
+        'success' => ui_badge(t('observability.status_success'), 'gain', 'check'),
+        'warning' => ui_badge(t('observability.status_warning'), 'warn', 'alert'),
+        'error' => ui_badge(t('observability.status_error'), 'loss', 'x'),
+        default => ui_badge(ui_e($log['status']), 'loss', 'x'),
+    };
+    $aipText = ui_e($log['message'] ?? '');
+    if ($log['table_changed']) {
+        $aipText .= '<span class="aip-cell' . ($aipText !== '' ? ' aip-chg' : '') . '">' . ui_badge(t('openrouter.table_changed'), 'info', 'refresh') . '</span>';
+    }
+    $aipLogs[] = [
+        '<span class="aip-cell"><span class="hi aip-wrap">' . ui_e($log['bank_name']) . '</span><span class="sub">' . ui_datetime($log['created_at']) . '</span></span>',
+        $aipStatus,
+        ui_num((float) $log['rates_count'], 0),
+        $log['duration_ms'] !== null ? $aipMs((int) $log['duration_ms']) : '<span class="muted">' . t('openrouter.not_measured') . '</span>',
+        $aipText !== '' ? '<span class="aip-cell aip-wrap">' . $aipText . '</span>' : '',
+    ];
+}
+?>
+        <?= ui_head(t('openrouter.title'), t('openrouter.subtitle')) ?>
+        <div class="cols c2">
+            <?= ui_panel(t('openrouter.connection_status'), $aipConnection) ?>
+            <?= ui_panel(t('openrouter.model_change'), $aipModel) ?>
         </div>
-    </footer>
-</body>
-
-</html>
+        <?= ui_panel(
+            t('openrouter.ai_repair_stats'),
+            $aipBanks
+                ? ui_table([[t('openrouter.bank'), ''], [t('openrouter.last_ai_call'), ''], [t('openrouter.rates_extracted'), 'r'], [t('openrouter.cooldown'), '']], $aipBanks, t('openrouter.ai_repair_stats'), ['widths' => [30, 30, 16, 24]])
+                : ui_empty('bank', t('openrouter.no_banks'), t('openrouter.no_banks_text')),
+            ['pad' => false, 'sub' => $aipHow]
+        ) ?>
+        <?= ui_panel(
+            t('openrouter.table_change_logs'),
+            $aipLogs
+                ? ui_table(
+                    [[t('openrouter.bank_time'), ''], [t('openrouter.status'), ''], [t('openrouter.rates_count'), 'r'], [t('openrouter.duration'), 'r'], [t('openrouter.message'), '']],
+                    $aipLogs,
+                    t('openrouter.table_change_logs'),
+                    ['id' => 'aip-logs', 'widths' => [24, 15, 11, 15, 35], 'row_attrs' => static fn(int $i): array => ['hidden' => $i >= $aipFirst]]
+                )
+                : ui_empty('clock', t('openrouter.no_logs'), t('openrouter.no_logs_text')),
+            [
+                'pad' => false,
+                'sub' => $aipLogs ? t('openrouter.logs_sub') : '',
+                'foot' => $aipTotal > $aipFirst
+                    ? '<span class="s muted">' . t('openrouter.logs_shown', ['total' => $aipTotal, 'shown' => $aipFirst]) . '</span>' . ui_btn(t('openrouter.logs_all', ['total' => $aipTotal]), '', null, ['id' => 'aip-more'])
+                    : '',
+            ]
+        ) ?>
+<?php
+ui_page_end(['v/aip.js']);

@@ -21,17 +21,15 @@
 
     function applyTheme(theme) {
         document.documentElement.setAttribute('data-theme', theme);
-        const btn = document.getElementById('theme-toggle');
-        if (btn) {
-            const iconSpan = btn.querySelector('.theme-icon');
-            if (iconSpan) {
-                iconSpan.textContent = theme === 'dark' ? '☀️' : '🌙';
-            }
-            const lightLabel = btn.getAttribute('data-label-light') || 'Switch to light mode';
-            const darkLabel = btn.getAttribute('data-label-dark') || 'Switch to dark mode';
-            btn.setAttribute('aria-label', theme === 'dark' ? lightLabel : darkLabel);
-            btn.setAttribute('title', theme === 'dark' ? lightLabel : darkLabel);
-        }
+        document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+            const label = theme === 'dark'
+                ? btn.getAttribute('data-label-light') || 'Switch to light mode'
+                : btn.getAttribute('data-label-dark') || 'Switch to dark mode';
+            btn.setAttribute('title', label);
+            const text = btn.querySelector('[data-theme-label]');
+            if (text) text.textContent = label;
+        });
+        document.dispatchEvent(new CustomEvent('cybokron:theme', { detail: theme }));
     }
 
     function initTheme() {
@@ -58,7 +56,7 @@
     }
 
     document.addEventListener('click', (e) => {
-        if (e.target.id === 'theme-toggle' || e.target.closest('#theme-toggle')) {
+        if (e.target.closest('[data-theme-toggle]')) {
             toggleTheme();
         }
     });

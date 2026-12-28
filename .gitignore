@@ -34,3 +34,5 @@ package.json
 package-lock.json
 tests/
 playwright*
+# Local file snapshots (may hold credentials)
+Backup/

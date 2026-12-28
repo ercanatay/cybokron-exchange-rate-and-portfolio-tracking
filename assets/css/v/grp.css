@@ -1,0 +1,51 @@
+/* groups and tags. User colours appear only as a dot or a swatch, never behind text. */
+.grp-n{color:var(--muted);font-weight:500;margin-left:4px}
+.grp-name{display:inline-flex;align-items:center;gap:10px;min-width:0;min-height:44px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.grp-name .dot{width:14px;height:14px}
+.grp-link{display:inline-flex;align-items:center;min-height:44px;min-width:44px;white-space:nowrap}
+.grp-link.end{justify-content:flex-end}
+.grp-list tr:has(.grp-form:not([hidden])) :is(.grp-name,.grp-act){display:none}
+.grp-act{display:inline-flex;gap:4px;justify-content:flex-end}
+.grp-list :is(td,tbody th){vertical-align:middle}
+.grp-list tr:has(.grp-form:not([hidden])){background:var(--sunken)}
+.grp-list tr:has(.grp-form:not([hidden]))>*{vertical-align:top}
+.grp-form{font-weight:400;display:grid;gap:14px;grid-template-columns:minmax(0,1fr);flex:1;min-width:0;width:100%;text-align:left}
+.grp-pair{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);align-items:start}
+.grp-pair:has([name=group_icon]){grid-template-columns:repeat(2,minmax(0,1fr))}
+.grp-pick{display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;background:var(--surface)}
+.grp-pick>span:not(.dot){margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grp-pick .dot{width:18px;height:18px}
+.grp-pick svg.i:last-child{color:var(--muted);width:16px;height:16px}
+.grp-add{display:grid;gap:14px 16px;grid-template-columns:minmax(0,1fr);width:100%}
+.grp-add h3{grid-column:1/-1}
+.grp-pop{position:static;grid-column:1/-1;padding:14px;gap:14px;width:100%;max-width:440px}
+.grp-pair .grp-pop{order:1}
+.grp-opts{display:flex;flex-wrap:wrap;gap:6px}
+.grp-opt{position:relative;display:grid;place-items:center;width:44px;height:44px;color:var(--ink)}
+.grp-opt>input{appearance:none;position:absolute;inset:0;width:44px;height:44px;margin:0;border:1px solid var(--line);border-radius:6px;background:var(--surface);cursor:pointer}
+.grp-opt>input:hover{border-color:var(--field)}
+.grp-opt>input:checked{border:2px solid var(--accent);background:var(--tint)}
+.grp-opt>:is(.dot,svg){position:relative;pointer-events:none}
+.grp-opt>.dot{width:24px;height:24px}
+.grp-custom{display:grid;gap:8px 12px;grid-template-columns:64px minmax(0,1fr);align-items:end}
+.grp-custom input[type=color]{padding:4px;cursor:pointer}
+.grp-legend{font-weight:500;color:var(--ink);font-size:15px;margin-bottom:8px}
+.grp-dlg h2{min-width:0;overflow-wrap:anywhere}
+.pf:has(>.grp-add[hidden]){display:none}
+@container (max-width:719.98px){
+.grp-list tbody tr{position:relative}
+.grp-list tbody tr:not(:has(.grp-form:not([hidden]))) th{padding:0 100px 0 0!important}
+.grp-list td:last-child{position:absolute;top:12px;right:8px;padding:0!important}
+.grp-list td .grp-link{margin-block:-10px}
+}
+@container (min-width:720px){
+.grp-list :is(th,td):first-child{padding-left:20px}
+.grp-list :is(th,td):last-child{padding-right:12px}
+.grp-list tr:has(.grp-form:not([hidden]))>td>span{display:inline-block;padding-top:28px}
+.grp-list tr:has(.grp-form:not([hidden]))>td:is(:nth-child(3),:nth-child(4))>span{padding-top:38px}
+.grp-add{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr) auto}
+.grp-add.tag{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto}
+.grp-add>.grp-pop{order:1}
+.grp-add>.btn{margin-top:28px;align-self:start}
+}
+@container (min-width:1100px){.grp-add{max-width:1000px}}

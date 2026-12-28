@@ -1,0 +1,70 @@
+/* purchases. base = phone */
+.pf-buy-top{padding:16px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+.pf-buy-filters{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.pf-buy-wide,.pf-buy-go{grid-column:1/-1}
+.pf-buy-go{align-self:end;display:grid}
+.pf-buy-filters input.in{min-width:0;padding-inline:10px 6px}
+.pf-buy-sum{display:grid;gap:14px;border-top:1px solid var(--line);padding-top:16px;grid-template-columns:minmax(0,1fr)}
+.pf-buy-count{margin-right:8px}
+.pf-buy-sum .pill svg.i{width:16px;height:16px;flex:none}
+.pf-buy-cur{display:grid;gap:4px}.pf-buy-cur ul{display:flex;flex-wrap:wrap;gap:4px 24px}
+.pf-buy-cur li{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;color:var(--ink);font-weight:500}.pf-buy-cur li .muted{font-weight:400}
+.pf-buy-code{font:600 14px/1 "IBM Plex Mono",monospace}
+.pf-buy-bar{display:flex;flex-wrap:wrap;gap:0 16px;align-items:center;justify-content:space-between;padding:4px 16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+/* bulk bar */
+.pf-buy-bulk{display:grid;gap:14px;padding:12px 16px 16px;background:var(--tint);border-bottom:1px solid var(--line);grid-template-columns:minmax(0,1fr)}
+.pf-buy-bn{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:space-between}.pf-buy-bn strong{color:var(--ink);font-weight:600}
+.pf-buy-bf{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}.pf-buy-bf .f{grid-column:1/-1}.pf-buy-bf .in{background-color:var(--surface)}
+.pf-buy-bulk .btn.quiet:hover{background:var(--surface)}
+/* rows */
+.pf-buy-a{display:flex;gap:6px;align-items:start;min-width:0}.pf-buy-ck{min-width:44px;justify-content:center;flex:none}.pf-buy-bar .pf-buy-ck{justify-content:start}
+.pf-buy-b{display:grid;gap:4px;min-width:0;justify-items:start}.pf-buy-b .asset{min-height:44px}
+.pf-buy-meta{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center}
+.pf-buy-tag{display:inline-flex;gap:5px;align-items:center;font-size:14px;color:var(--text);font-weight:400}.pf-buy-tag svg.i{width:15px;height:15px;color:var(--muted);flex:none}
+.pf-buy-meta .btn{font-size:14px;padding-inline:8px}.pf-buy-meta .btn svg.i{width:16px;height:16px}
+.pf-buy-lv{display:inline-flex;flex-wrap:wrap;gap:0 6px}.pf-buy-n{color:var(--ink);font-weight:500}
+.pf-buy-list .mini{margin:6px 0 7px}.pf-buy-meta .btn{margin-left:-6px}
+.pf-buy-gap{font-size:17px;font-weight:600}
+.pf-buy-ok svg.i{width:16px;height:16px;vertical-align:-3px;margin-right:4px}
+.pf-buy-acts{display:inline-flex}
+.pf-buy-list tbody tr:has(.pf-buy-ck input:checked)>*{background:var(--tint)}
+.pf-buy-list .btn.quiet:hover{background:var(--surface)}
+.pf-buy-list tbody th{font-weight:400}
+/* help */
+.pf-buy-help{border-top:1px solid var(--line);padding:4px 16px}.pf-buy-help summary{display:flex;gap:8px;align-items:center;min-height:44px;color:var(--accent);font-weight:500;cursor:pointer;list-style:none}.pf-buy-help summary::-webkit-details-marker{display:none}
+.pf-buy-help dl{display:grid;gap:14px;padding:8px 0 16px;max-width:80ch}.pf-buy-help dt{color:var(--ink);font-weight:600}.pf-buy-help dd{color:var(--text)}
+/* tag menu: a native popover, placed by pf-buy.js */
+.pf-buy-pop.pop{position:absolute;inset:auto;margin:0;width:300px;max-width:calc(100vw - 16px);font-size:16px;color:var(--text)}.pf-buy-pop:not(:popover-open){display:none}.pf-buy-pop form,.pf-buy-pop button{width:100%}
+.pf-buy-tn{min-width:0;overflow-wrap:anywhere;white-space:normal}.pf-buy-ph{padding:8px 12px 4px;font-size:14px;color:var(--muted)}
+.pf-buy-act{margin-left:auto;display:inline-flex;gap:6px;align-items:center;font-size:14px;color:var(--accent)}.pf-buy-act svg.i{width:16px;height:16px}
+@container (max-width:719.98px){
+.pf-buy-bf .btn{padding-inline:6px}.pf-buy-list tbody tr:has(.pf-buy-ck input:checked){background:var(--tint)}
+.pf-buy-list .t.cards tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;padding:12px 16px 14px}
+.pf-buy-list .t.cards tbody th{grid-column:1/-1;padding:0;margin-left:-12px}
+.pf-buy-list .t.cards tbody td{display:block;text-align:left;padding:0}.pf-buy-list .t.cards tbody td[data-l]::before{display:block;font-size:14px;margin-bottom:2px}
+.pf-buy-list .pf-buy-o1{order:1}.pf-buy-list .pf-buy-o2{order:2}.pf-buy-list .pf-buy-o3{order:3}.pf-buy-list .pf-buy-o4{order:4}.pf-buy-list .pf-buy-o5{order:5}
+.pf-buy-list .t.cards tbody td.pf-buy-o6{order:6;align-self:end;text-align:right}
+.pf-buy-list .t.cards tbody td.pf-buy-o6::before{display:none}
+.pf-buy-list .pf-buy-o1 .hi{font-size:17px}
+}
+@container (min-width:720px){
+.pf-buy-top{padding:20px}.pf-buy-bar{padding-inline:20px}.pf-buy-help{padding-inline:20px}
+.pf-buy-filters{grid-template-columns:repeat(6,minmax(0,1fr));gap:14px 16px}.pf-buy-filters>.f,.pf-buy-go{grid-column:span 2}
+.pf-buy-bulk{position:sticky;top:0;z-index:3;padding:10px 20px 16px}
+.pf-buy-bf{grid-template-columns:minmax(0,260px) auto auto 1fr}.pf-buy-bf .f{grid-column:auto}
+.pf-buy-cur{display:flex;gap:4px 24px;flex-wrap:wrap}
+.pf-buy-list .t :is(th,td){padding:12px 7px}.pf-buy-list .t :is(th,td):first-child{padding-left:20px}.pf-buy-a .pf-buy-ck{justify-content:start}.pf-buy-list .t td{font-size:15px}
+.pf-buy-lv{justify-content:flex-end}.pf-buy-acts{flex-direction:column}
+}
+@container (min-width:720px) and (max-width:1099.98px){.pf-buy-list .asset .chip{display:none}.pf-buy-a{gap:0}.pf-buy-a .pf-buy-ck{margin-right:-12px}
+.pf-buy-list .badge{padding-inline:6px}
+.pf-buy-list .t thead th:nth-child(1){width:21.5%!important}.pf-buy-list .t thead th:nth-child(2){width:16.5%!important}.pf-buy-list .t thead th:nth-child(3){width:10.5%!important}.pf-buy-list .t thead th:nth-child(4){width:18.5%!important}.pf-buy-list .t thead th:nth-child(5){width:15.2%!important}.pf-buy-list .t thead th:nth-child(6){width:10.5%!important}.pf-buy-list .t thead th:nth-child(7){width:7.3%!important}}
+@container (min-width:1100px){
+.pf-buy-filters{grid-template-columns:repeat(5,minmax(0,1fr)) auto}.pf-buy-filters>.f,.pf-buy-go{grid-column:auto}
+.pf-buy-bulk{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:16px 28px;align-items:end}.pf-buy-bn{display:grid;gap:4px;justify-items:start}.pf-buy-bn .btn{margin-left:-12px}
+.pf-buy-bf{grid-template-columns:minmax(0,1fr) auto auto}.pf-buy-bf .btn{padding-inline:12px}
+.pf-buy-list .t :is(th,td){padding:12px 12px}.pf-buy-list .t :is(th,td):first-child{padding-left:20px}.pf-buy-acts{flex-direction:row}
+}
+.pf-buy-none{border-top:1px solid var(--line)}
+/* keeps the hidden header text inside the scroll box */
+.pf-buy-list .tw{position:relative}

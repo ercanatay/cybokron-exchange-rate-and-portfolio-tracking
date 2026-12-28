@@ -13,7 +13,7 @@
  *                                  "$value" is the element's value
  *                                  (default: no arguments)
  *   data-confirm="message"         ask before a form submits, or before a
- *                                  button's click goes through
+ *                                  button's click goes through (see ui.js)
  *   data-toggle-hidden="id"        toggle the "hidden" class on #id
  *   data-toggle-password="id"      switch #id between password and text
  *   data-autosubmit                on change, submit the element's form
@@ -56,12 +56,6 @@
     }
 
     document.addEventListener('click', function (e) {
-        var confirmEl = e.target.closest('button[data-confirm], input[data-confirm]');
-        if (confirmEl && !confirm(confirmEl.getAttribute('data-confirm'))) {
-            e.preventDefault();
-            return;
-        }
-
         var hiddenToggle = e.target.closest('[data-toggle-hidden]');
         if (hiddenToggle) {
             var target = document.getElementById(hiddenToggle.getAttribute('data-toggle-hidden'));
@@ -76,7 +70,7 @@
             var input = document.getElementById(passwordToggle.getAttribute('data-toggle-password'));
             if (input) {
                 input.type = input.type === 'password' ? 'text' : 'password';
-                passwordToggle.textContent = input.type === 'password' ? '👁️' : '🙈';
+                passwordToggle.setAttribute('aria-pressed', String(input.type === 'text'));
             }
             return;
         }
@@ -108,10 +102,6 @@
     document.addEventListener('submit', function (e) {
         var form = e.target;
         if (!(form instanceof HTMLFormElement)) {
-            return;
-        }
-        if (form.hasAttribute('data-confirm') && !confirm(form.getAttribute('data-confirm'))) {
-            e.preventDefault();
             return;
         }
         if (form.hasAttribute('data-submit') && invoke(form, 'data-submit') === false) {

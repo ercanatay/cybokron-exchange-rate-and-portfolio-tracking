@@ -349,4 +349,6 @@ $monthly = InstallmentSchedule::monthlyDue([
 assertSameStrict($monthly, ['2027-01' => 13000.0, '2027-02' => 13000.02, '2027-03' => 5000.0], 'Aylık taksit borcu');
 assertSameStrict(InstallmentSchedule::monthlyDue([null]), [], 'Taksitli alım yoksa aylık borç boş');
 
+require __DIR__ . '/ui-components.php';
+
 fwrite(STDOUT, "All tests passed.\n");

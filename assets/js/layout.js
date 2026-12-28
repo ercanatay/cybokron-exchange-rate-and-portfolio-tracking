@@ -24,27 +24,15 @@
 
         var isFullwidth = layout === 'fullwidth';
 
-        var btns = [
-            document.getElementById('layout-toggle'),
-            document.getElementById('layout-toggle-mobile')
-        ];
-
-        for (var i = 0; i < btns.length; i++) {
-            var btn = btns[i];
-            if (!btn) continue;
-
-            var icon = btn.querySelector('.layout-icon');
-            if (icon) {
-                icon.textContent = isFullwidth ? '\u2299' : '\u229E';
-            }
+        document.querySelectorAll('[data-layout-toggle]').forEach(function (btn) {
+            var label = isFullwidth
+                ? btn.getAttribute('data-label-collapse') || 'Switch to normal'
+                : btn.getAttribute('data-label-expand') || 'Switch to fullwidth';
             btn.setAttribute('aria-pressed', String(isFullwidth));
-
-            var expandLabel = btn.getAttribute('data-label-expand') || 'Switch to fullwidth';
-            var collapseLabel = btn.getAttribute('data-label-collapse') || 'Switch to normal';
-            var label = isFullwidth ? collapseLabel : expandLabel;
-            btn.setAttribute('aria-label', label);
             btn.setAttribute('title', label);
-        }
+            var text = btn.querySelector('[data-layout-label]');
+            if (text) text.textContent = label;
+        });
     }
 
     function initLayout() {
@@ -69,8 +57,7 @@
     }
 
     document.addEventListener('click', function (e) {
-        if (e.target.id === 'layout-toggle' || e.target.closest('#layout-toggle') ||
-            e.target.id === 'layout-toggle-mobile' || e.target.closest('#layout-toggle-mobile')) {
+        if (e.target.closest('[data-layout-toggle]')) {
             toggleLayout();
         }
     });

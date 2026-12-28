@@ -1,0 +1,36 @@
+/* Admin 2: inflation, leverage and alerts, AI, system configuration */
+.adm2-secret{display:flex;gap:8px}.adm2-secret>.in{flex:1 1 0;min-width:0}
+.adm2-form{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.adm2-form>.btn{justify-self:start}
+.adm2-two{display:grid;gap:4px 24px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.adm2-two dt{color:var(--muted);font-size:14px}.adm2-two dd{font-size:26px;font-weight:600;color:var(--ink);line-height:1.25}.adm2-two dd .s{display:block;font-weight:400;color:var(--muted)}
+/* settings row: name and switch beside the fields it controls */
+.adm2-set{display:grid;gap:14px 32px;grid-template-columns:minmax(0,1fr);padding:20px 16px}
+.adm2-set+.adm2-set{border-top:1px solid var(--line)}
+.adm2-name{display:grid;gap:6px;align-content:start}.adm2-name .row{gap:6px 10px}
+.adm2-save{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px 16px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.adm2-save>p{flex:1 1 220px}.adm2-save>.btn{flex:1 0 auto}
+.adm2-tests{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}.adm2-tests .btn{flex:1 1 0}
+.adm2-word>span+span,.sw input:not(:checked)+.adm2-word>span:first-child{display:none}.sw input:not(:checked)+.adm2-word>span+span{display:inline}
+/* monthly chart */
+.adm2-chart{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.adm2-key{display:flex;flex-wrap:wrap;gap:4px 18px}.adm2-key span{display:inline-flex;gap:8px;align-items:center}.adm2-key i{width:14px;height:14px;border-radius:2px;background:var(--accent)}.adm2-key .b{background:var(--field)}
+.adm2-bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));height:200px;border-bottom:1px solid var(--field);background:repeating-linear-gradient(to top,transparent 0 39px,var(--line) 39px 40px)}
+.adm2-bars>span{display:flex;align-items:flex-end;justify-content:center;gap:2px;padding:0 2px}
+.adm2-bars{position:relative}.adm2-bars>b{position:absolute;left:0;right:0;height:1px;background:var(--field)}
+.adm2-bars>.now{background:var(--tint)}
+.adm2-bars i{position:relative;flex:0 1 14px;background:var(--accent);border-radius:2px 2px 0 0}.adm2-bars i.b{background:var(--field)}
+.adm2-months{padding-top:6px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));font-size:14px;color:var(--muted);text-align:right}.adm2-months .o{display:none}.adm2-months .now{color:var(--ink);font-weight:600}
+.adm2-links a{display:flex;gap:10px;align-items:center;min-height:44px}
+.adm2-off{color:var(--muted);font-weight:400}.adm2-val{display:inline-flex;gap:6px;align-items:center}.adm2-val .i{width:18px;height:18px}.adm2-val.on .i{color:var(--accent)}
+.adm2-lab{display:grid}
+@container (min-width:720px){
+.adm2-set{grid-template-columns:240px minmax(0,1fr);padding:24px 20px}
+.adm2-save{padding:14px 20px}.adm2-save>.btn{flex:0 0 auto}
+.adm2-tests{grid-template-columns:repeat(3,minmax(0,1fr))}
+.adm2-months{grid-template-columns:repeat(12,minmax(0,1fr));text-align:center}.adm2-months .o{display:inline}
+.adm2-monthly{grid-template-columns:minmax(0,2fr) minmax(0,2fr) minmax(0,1.6fr)}.adm2-monthly:not(:has(>[hidden])){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container (min-width:1100px){.adm2-set{grid-template-columns:300px minmax(0,1fr)}}
+.adm2-hist{border-top:1px solid var(--line)}.adm2-hist tr:has(+tr[hidden]),.adm2-hist tr:has(+tr[hidden])>*{border-bottom:0!important}.adm2-kv{margin-block:-10px}.adm2-more{margin-left:-16px}
+@container (min-width:720px){.adm2-hist :is(th,td):first-child{padding-left:20px}.adm2-hist :is(th,td):last-child{padding-right:20px}}
