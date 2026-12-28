@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.1] - 2026-12-28
+
+### Fixed
+- The currency converter used the opposite rate side when converting lira to a foreign currency: choosing the bank's selling rate calculated with its buying rate. The chosen rate type now applies in both directions.
+- Between two foreign currencies the converter now always uses the bank's buying rate for the currency you give and its selling rate for the one you get, and says so.
+
 ## [2.0.0] - 2026-12-28
 
 ### Changed
