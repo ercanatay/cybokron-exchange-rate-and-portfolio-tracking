@@ -332,8 +332,8 @@ function ui_bar(float $percent, string $kind = '', string $label = ''): string
     return '<div class="bar" role="progressbar" aria-valuenow="' . round($p) . '" aria-valuemin="0" aria-valuemax="100" aria-label="' . ui_e(html_entity_decode(strip_tags($label), ENT_QUOTES | ENT_HTML5, 'UTF-8')) . '"><i class="' . $kind . '" style="width:' . round($p, 2) . '%"></i></div>';
 }
 
-/** Cost and sell-back value above the rail, inflation target below; the coloured stretch is the real gap. '' without data. */
-function ui_axis(float $cost, float $value, ?float $target): string
+/** Cost and sell-back value above the rail, inflation target below; the coloured stretch is the real gap. '' without data. $enag is false when the target comes from the annual rate alone. */
+function ui_axis(float $cost, float $value, ?float $target, bool $enag = true): string
 {
     if ($cost <= 0 || $value <= 0 || $target === null || $target <= 0) {
         return '';
@@ -348,13 +348,14 @@ function ui_axis(float $cost, float $value, ?float $target): string
     [$a, $b] = [min($v, $g), max($v, $g)];
     $costLabel = t('ui.axis.cost');
     $valueLabel = t('ui.axis.value');
+    $targetLabel = t($enag ? 'ui.axis.target' : 'ui.axis.target_annual');
 
-    return '<div class="axis" role="img" aria-label="' . ui_e(t('ui.axis.label')) . ': ' . ui_e(strip_tags($costLabel . ' ' . formatTRY($cost, 0) . ', ' . $valueLabel . ' ' . formatTRY($value, 0) . ', ' . t('ui.axis.target') . ' ' . formatTRY($target, 0))) . '">'
+    return '<div class="axis" role="img" aria-label="' . ui_e(t('ui.axis.label')) . ': ' . ui_e(strip_tags($costLabel . ' ' . formatTRY($cost, 0) . ', ' . $valueLabel . ' ' . formatTRY($value, 0) . ', ' . $targetLabel . ' ' . formatTRY($target, 0))) . '">'
         . '<span class="m up r" style="left:max(110px,' . min($v, $c) . '%)">' . ($v <= $c ? $valueLabel : $costLabel) . '<b>' . ui_money(min($value, $cost), 0) . '</b></span>'
         . '<span class="m up l" style="left:calc(' . max($v, $c) . '% - 2px)">' . ($v <= $c ? $costLabel : $valueLabel) . '<b>' . ui_money(max($value, $cost), 0) . '</b></span>'
         . '<span class="rail"></span><span class="to" style="width:' . $a . '%"></span><span class="gap ' . ($value >= $target ? 'gain' : '') . '" style="left:' . $a . '%;width:' . round($b - $a, 2) . '%"></span>'
         . '<span class="tick" style="left:' . $c . '%"></span><span class="tick" style="left:' . $v . '%"></span><span class="tick" style="left:' . $g . '%"></span>'
-        . '<span class="m dn r" style="left:max(110px,' . $g . '%)">' . t('ui.axis.target') . '<b>' . ui_money($target, 0) . '</b></span></div>';
+        . '<span class="m dn r" style="left:max(110px,' . $g . '%)">' . $targetLabel . '<b>' . ui_money($target, 0) . '</b></span></div>';
 }
 
 function ui_mini(float $cost, float $value, ?float $target): string

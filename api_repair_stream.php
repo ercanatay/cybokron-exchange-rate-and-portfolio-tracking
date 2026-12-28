@@ -52,6 +52,7 @@ session_write_close();
 
 // ── SSE headers ─────────────────────────────────────────────────────────────
 set_time_limit(120);
+ignore_user_abort(true); // closing the page must not leave a repair half done
 header('Content-Type: text/event-stream');
 header('Cache-Control: no-cache');
 header('Connection: keep-alive');

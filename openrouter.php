@@ -80,7 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             $message = t('openrouter.model_updated');
             $messageType = 'success';
         } else {
-            $message = 'Invalid model ID format.';
+            $message = t('openrouter.model_invalid');
             $messageType = 'error';
         }
     }

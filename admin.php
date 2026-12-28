@@ -204,8 +204,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     if ($_POST['action'] === 'save_openrouter_settings') {
         $orApiKey = trim((string) ($_POST['openrouter_api_key'] ?? ''));
         $orModel = trim((string) ($_POST['openrouter_model'] ?? ''));
+        $orKeyOk = $orApiKey === '' || (strlen($orApiKey) <= 500 && preg_match('/^[a-zA-Z0-9_\-:.]+$/', $orApiKey));
+        $orModelOk = $orModel === '' || preg_match('/^[a-zA-Z0-9._\/-]{3,120}$/', $orModel);
 
-        if ($orApiKey !== '' && strlen($orApiKey) <= 500 && preg_match('/^[a-zA-Z0-9_\-:.]+$/', $orApiKey)) {
+        if ($orApiKey !== '' && $orKeyOk) {
             $encryptedKey = encryptSettingValue($orApiKey);
             Database::query(
                 'INSERT INTO settings (`key`, value) VALUES (?, ?) ON DUPLICATE KEY UPDATE value = ?',
@@ -213,15 +215,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             );
         }
 
-        if ($orModel !== '' && preg_match('/^[a-zA-Z0-9._\/-]{3,120}$/', $orModel)) {
+        if ($orModel !== '' && $orModelOk) {
             Database::query(
                 'INSERT INTO settings (`key`, value) VALUES (?, ?) ON DUPLICATE KEY UPDATE value = ?',
                 ['openrouter_model', $orModel, $orModel]
             );
         }
 
-        $message = t('admin.openrouter_settings_saved');
-        $messageType = 'success';
+        $orAllSaved = $orKeyOk && $orModelOk;
+        $message = t($orAllSaved ? 'admin.openrouter_settings_saved' : 'admin.partly_saved');
+        $messageType = $orAllSaved ? 'success' : 'error';
     }
 
     if ($_POST['action'] === 'save_inflation_settings') {
@@ -281,17 +284,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             'sendgrid_enabled' => $sendgridEnabled,
         ];
 
+        $levSkipped = false;
+
         // AI model
+        $levSkipped = $levSkipped || ($leverageAiModel !== '' && !preg_match('/^[a-zA-Z0-9._\/-]{3,120}$/', $leverageAiModel));
         if ($leverageAiModel !== '' && preg_match('/^[a-zA-Z0-9._\/-]{3,120}$/', $leverageAiModel)) {
             $upsertSettings['leverage_ai_model'] = $leverageAiModel;
         }
 
         // SendGrid API key — encrypt if non-empty, skip if empty (don't overwrite)
+        $levSkipped = $levSkipped || strlen($sendgridApiKey) > 500;
         if ($sendgridApiKey !== '' && strlen($sendgridApiKey) <= 500) {
             $upsertSettings['sendgrid_api_key'] = encryptSettingValue($sendgridApiKey);
         }
 
         // SendGrid from email — validate
+        $levSkipped = $levSkipped || ($sendgridFromEmail !== '' && !filter_var($sendgridFromEmail, FILTER_VALIDATE_EMAIL));
         if ($sendgridFromEmail !== '' && filter_var($sendgridFromEmail, FILTER_VALIDATE_EMAIL)) {
             $upsertSettings['sendgrid_from_email'] = $sendgridFromEmail;
         }
@@ -303,14 +311,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
 
         // Notification emails — comma-separated → JSON array, validate each, max 10
         if ($leverageNotifyEmailsRaw !== '') {
-            $emailParts = array_map('trim', explode(',', $leverageNotifyEmailsRaw));
+            $emailParts = array_filter(array_map('trim', explode(',', $leverageNotifyEmailsRaw)), static fn(string $part): bool => $part !== '');
             $validEmails = [];
             foreach ($emailParts as $emailPart) {
                 if ($emailPart !== '' && filter_var($emailPart, FILTER_VALIDATE_EMAIL) && count($validEmails) < 10) {
                     $validEmails[] = $emailPart;
                 }
             }
-            $upsertSettings['leverage_notify_emails'] = json_encode(array_values($validEmails), JSON_UNESCAPED_UNICODE);
+            $levSkipped = $levSkipped || count($validEmails) < count($emailParts);
+            // A typo in the only address must not empty the saved list
+            if ($validEmails !== []) {
+                $upsertSettings['leverage_notify_emails'] = json_encode($validEmails, JSON_UNESCAPED_UNICODE);
+            }
         } else {
             $upsertSettings['leverage_notify_emails'] = json_encode([], JSON_UNESCAPED_UNICODE);
         }
@@ -407,8 +419,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             );
         }
 
-        $message = t('admin.leverage.saved');
-        $messageType = 'success';
+        $message = t($levSkipped ? 'admin.partly_saved' : 'admin.leverage.saved');
+        $messageType = $levSkipped ? 'error' : 'success';
     }
 
     if ($_POST['action'] === 'test_leverage_email') {

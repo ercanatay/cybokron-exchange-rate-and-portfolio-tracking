@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.2] - 2026-12-28
+
+### Fixed
+- Leverage and AI settings said "saved" even when a field was refused. The page now says which fields were not saved, and a mistyped recipient no longer empties the saved list.
+- Editing a purchase whose price source is switched off removed the source. It now stays unless you choose another one.
+- Updating a leverage rule's reference price left the old peak in place, so the trailing stop could fire straight away. The peak now starts over with the reference, also after a signal.
+- Weak signals were repeated on every check. They now respect the cooldown between signals.
+- Signal emails showed the strong threshold for weak and trailing stop signals, and said the reference was reset when it was not.
+- Tags could share the same name, and groups with similar names ("Doviz", "Döviz") were refused. Both now refuse only the same name and say so.
+- Editing a deleted group or tag reported success.
+- "Fetch now" on the observability page did nothing for a missing or inactive bank and reported failed fetches as done.
+- A repair no longer stops halfway when the page is closed.
+- Installment card, statement day and payment period errors now appear under their own field.
+- The value bar said "ENAG target" when only the annual rate was used.
+
 ## [2.0.1] - 2026-12-28
 
 ### Fixed

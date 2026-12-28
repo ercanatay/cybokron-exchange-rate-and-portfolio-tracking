@@ -70,10 +70,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             try {
                 $scraper = loadBankScraper($bankRow['scraper_class'], $bankRow);
                 $result = $scraper->run();
-                $_SESSION['flash_success'] = t('selfhealing.repair_triggered', ['bank' => $bankRow['name']]);
+                if (($result['status'] ?? '') === 'error') {
+                    $_SESSION['flash_error'] = t('selfhealing.repair_failed', ['error' => (string) ($result['message'] ?? '')]);
+                } else {
+                    $_SESSION['flash_success'] = t('selfhealing.repair_triggered', ['bank' => $bankRow['name']]);
+                }
             } catch (Throwable $e) {
                 $_SESSION['flash_error'] = t('selfhealing.repair_failed', ['error' => $e->getMessage()]);
             }
+        } else {
+            $_SESSION['flash_error'] = t('observability.msg.bank_missing');
         }
     }
     header('Location: observability.php');
