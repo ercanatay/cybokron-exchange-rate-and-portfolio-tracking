@@ -6,6 +6,13 @@
 
 Cybokron is an open-source PHP/MySQL application for tracking Turkish bank exchange rates and monitoring personal currency/metal portfolios.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.webp">
+  <img src="docs/screenshots/overview-light.webp" alt="Portfolio overview: cost, sell-back value and inflation target on one scale">
+</picture>
+
+*All portfolio data in the screenshots is made up.*
+
 ## Project Model
 
 - Standard open-source deployment model
@@ -13,9 +20,26 @@ Cybokron is an open-source PHP/MySQL application for tracking Turkish bank excha
 - No platform lock-in
 - Docker support (optional)
 
+## Screenshots
+
+| Rates and converter | Purchases |
+|---|---|
+| ![Rates, converter and top movers](docs/screenshots/rates.webp) | ![Purchases compared with inflation](docs/screenshots/purchases.webp) |
+| **Goals (dark)** | **Leverage rules** |
+| ![Savings goals with a deposit comparison](docs/screenshots/goals-dark.webp) | ![Leverage rule with its thresholds](docs/screenshots/leverage.webp) |
+
+<p>
+  <img src="docs/screenshots/mobile-overview.webp" width="32%" alt="Portfolio overview on a phone">
+  <img src="docs/screenshots/mobile-goals-dark.webp" width="32%" alt="Goals on a phone, dark theme">
+  <img src="docs/screenshots/mobile-leverage.webp" width="32%" alt="Leverage rules on a phone">
+</p>
+
 ## Features
 
-- **Multi-bank architecture** — 38 supported bank/exchange sources (Dünya Katılım, TCMB, İş Bankası, Kapalıçarşı, and more)
+- **Inflation-protected targets** — every purchase is grown from its own buy date by monthly ENAG inflation, with TÜİK for comparison, and set against what you would get if you sold today
+- **Physical gold and installments** — gram gold and 22K bracelets from physical gold sources, plus card installment plans with remaining debt and the next payment date
+- **Light and dark interface** for phone, tablet and desktop
+- **Multi-bank architecture** — 42 supported bank/exchange sources (Dünya Katılım, TCMB, İş Bankası, Kapalıçarşı, and more)
 - **Exchange rate scraping** with table-structure change detection
 - **OpenRouter AI fallback** for automatic table-change recovery (cost-guarded)
 - **Autonomous self-healing** — detects broken scrapers, generates new configs via AI, validates & commits to GitHub
@@ -28,17 +52,17 @@ Cybokron is an open-source PHP/MySQL application for tracking Turkish bank excha
 - **AI-powered leverage tracking** — configurable buy/sell thresholds per currency with Gemini AI pre-analysis, multi-channel notifications (email, Telegram, webhook), trailing stop, weak thresholds, backtesting engine, weekly reports, portfolio group/tag integration, visual progress bars, admin-configurable settings, automatic reference price cycling, interactive glossary with i18n support
 - **Alert system** — email, Telegram, webhook notifications on rate thresholds
 - **Rate history** with retention policy and cleanup cron
-- **Chart.js dashboard** — rate trends, portfolio distribution pie chart
+- **Rate history chart** — buying and selling rate of the chosen bank over time (Chart.js)
 - **Currency converter** — bidirectional conversion, cross-rates
 - **Bank selector + homepage controls** — default bank, homepage visibility, drag-drop order
 - **Manual rate refresh** from dashboard and admin with CSRF protection
-- **Fullwidth layout toggle** — switch between normal (1200px) and fullwidth (100%) container layout; preference persisted in localStorage, admin-configurable default
+- **Fullwidth layout toggle** — switch between normal (1440px) and fullwidth (100%) container layout; preference persisted in localStorage, admin-configurable default
 - **Widget layout controls** — show/hide + ordering persisted in settings
 - **Currency icons** for major fiat currencies and precious metal badges
 - **PWA support** — manifest, service worker, offline cache
 - **Webhook dispatch** on rate updates (Zapier, IFTTT, Slack, Discord)
 - **Admin dashboard** — bank/currency toggle, user list, system health
-- **Observability panel** — scrape logs, success rates, latency, responsive card-based UI
+- **Observability panel** — scrape logs, success rates, latency and one-click refetch
 - **GitHub release-based self-update** with optional signed verification
 - **Localization** — Turkish, English, Arabic, German, French
 
@@ -83,14 +107,18 @@ Cybokron is an open-source PHP/MySQL application for tracking Turkish bank excha
 | Hadi / TOMBank | `hadi` |
 | Halkbank | `halkbank` |
 | Harem | `harem` |
+| Harem Fiziki Altın | `harem-fiziki` |
 | Hayat Finans | `hayat-finans` |
 | Hepsipay | `hepsipay` |
 | HSBC | `hsbc` |
+| İdefix Ahlatcı Fiziki Altın | `idefix-ahlatci` |
+| İdefix (sell) + Albaraka (buy) | `idefix-ahlatci-albaraka` |
 | ING Bank | `ing-bank` |
 | İş Bankası | `is-bankasi` |
 | Kapalıçarşı | `kapalicarsi` |
 | Kuveyt Türk | `kuveyt-turk` |
 | Misyon Bank | `misyon-bank` |
+| n11 Ahlatcı Fiziki Altın | `n11-ahlatci` |
 | Odacı | `odaci` |
 | Odeabank | `odeabank` |
 | Papara | `papara` |
@@ -191,6 +219,12 @@ The migrator tracks applied migrations in a `schema_migrations` table. Place new
 ```cron
 # Update exchange rates + check alerts every 15 minutes during market hours (Mon-Fri, 09:00-18:00)
 */15 9-18 * * 1-5 php /path/to/cron/update_rates.php >> /path/to/cybokron-logs/cron.log 2>&1 && php /path/to/cron/check_alerts.php >> /path/to/cybokron-logs/cron.log 2>&1
+
+# Check leverage rules every 15 minutes during market hours
+*/15 9-18 * * 1-5 php /path/to/cron/check_leverage.php >> /path/to/cybokron-logs/cron.log 2>&1
+
+# Weekly leverage report (runs daily, sends only on the day chosen in Admin, when switched on)
+0 8 * * * php /path/to/cron/weekly_leverage_report.php >> /path/to/cybokron-logs/cron.log 2>&1
 
 # Cleanup old rate history (weekly, Sunday 4am)
 0 4 * * 0 php /path/to/cron/cleanup_rate_history.php >> /path/to/cybokron-logs/cron.log 2>&1
